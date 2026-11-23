@@ -1,0 +1,2344 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Projektbewertung · Unser Kriterienkatalog</title>
+<style>
+:root {
+  --bg: #f4f6f9;
+  --card: #ffffff;
+  --text: #1d2430;
+  --muted: #667085;
+  --line: #dde2ea;
+  --accent: #26599a;
+  --accent-soft: #dbe7f7;
+  --focus: #f0a020;
+  --chip: #eef1f5;
+  --warn: #9a5b00;
+  --plus: #2f7d4a;
+  --minus: #b5541c;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  font: 14px/1.4 "Segoe UI", Arial, sans-serif;
+  color: var(--text);
+  background: var(--bg);
+  display: flex;
+  flex-direction: column;
+}
+kbd {
+  font: 11px Consolas, monospace;
+  color: var(--muted);
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  padding: 0 3px;
+  margin-left: 4px;
+}
+button {
+  font: inherit;
+  border: 1px solid var(--line);
+  background: var(--card);
+  border-radius: 6px;
+  padding: 4px 10px;
+  cursor: pointer;
+}
+button:hover { border-color: var(--accent); }
+button:focus-visible, .stop:focus, #project-list:focus { outline: 3px solid var(--focus); outline-offset: 1px; }
+
+.topbar {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 8px 16px; background: var(--card); border-bottom: 1px solid var(--line);
+}
+.topbar h1 { font-size: 16px; margin: 0; }
+.title-group { display: flex; align-items: center; gap: 10px; min-width: 0; }
+#btn-sidebar { font-size: 16px; padding: 2px 9px; }
+#current-project {
+  color: var(--accent); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+body.sidebar-hidden .sidebar { display: none; }
+body:not(.sidebar-hidden) #current-project { display: none; }
+
+/* Schmales Fenster (z. B. halber Bildschirm neben einem zweiten Fenster) */
+@media (max-width: 1000px) {
+  kbd { display: none; }
+  .topbar { padding: 6px 10px; }
+  .topbar h1 { display: none; }
+  main { padding: 10px 10px 120px; }
+  .row { flex-wrap: wrap; row-gap: 2px; }
+  .row .chips { margin-left: auto; }
+  .row.grade .suggestion { min-width: 0; }
+}
+.actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.actions .option { display: inline-flex; align-items: center; gap: 4px; cursor: pointer; color: var(--muted); }
+.actions .option:has(input:checked) { color: var(--accent); font-weight: 600; }
+
+.layout { flex: 1; display: flex; min-height: 0; }
+.sidebar {
+  width: 290px; flex: none; overflow-y: auto; padding: 12px; border-right: 1px solid var(--line);
+  display: flex; flex-direction: column; gap: 12px;
+}
+.sidebar-head { display: flex; justify-content: space-between; align-items: center; font-weight: 600; }
+#project-list { list-style: none; margin: 0; padding: 0; border-radius: 8px; }
+#project-list li {
+  display: flex; justify-content: space-between; gap: 8px; padding: 6px 8px; border-radius: 6px; cursor: pointer;
+}
+#project-list li.active { background: var(--accent-soft); }
+#project-list .p-name { font-weight: 600; }
+#project-list .p-members { color: var(--muted); font-size: 12px; }
+#project-list .p-grade { font-weight: 700; color: var(--accent); white-space: nowrap; text-align: right; }
+#project-list .p-progress { color: var(--muted); font-size: 11px; font-weight: 400; display: block; }
+#summary { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 10px; }
+#summary svg { display: block; margin: 0 auto; }
+#summary table { width: 100%; border-collapse: collapse; font-size: 13px; }
+#summary td { padding: 1px 0; }
+#summary td:last-child { text-align: right; font-weight: 600; }
+#summary .total td { border-top: 1px solid var(--line); padding-top: 4px; font-size: 15px; color: var(--accent); }
+#summary .process td { padding-top: 4px; color: var(--muted); }
+.help { color: var(--muted); font-size: 12px; line-height: 1.6; }
+
+main { flex: 1; overflow-y: auto; padding: 14px 18px 120px; }
+.card {
+  background: var(--card); border: 1px solid var(--line); border-radius: 10px;
+  padding: 10px 14px 12px; margin: 0 auto 12px; max-width: 980px;
+}
+.card h2 { display: flex; justify-content: space-between; align-items: baseline; font-size: 16px; margin: 0 0 6px; }
+.card h2 .area-meta { font-size: 13px; color: var(--muted); font-weight: 400; }
+.card h2 .area-grade { font-weight: 700; color: var(--accent); margin-left: 8px; }
+.note { color: var(--warn); font-size: 12px; margin: 0 0 6px; }
+.fields { display: grid; grid-template-columns: 110px 1fr; gap: 6px 10px; align-items: center; }
+.fields input {
+  font: inherit; padding: 5px 8px; border: 1px solid var(--line); border-radius: 6px; width: 100%;
+}
+.core { border-top: 1px solid var(--line); padding-top: 6px; margin-top: 6px; }
+.core-title { font-weight: 700; margin: 2px 0 4px; }
+
+.stop { scroll-margin: 90px 0; border-radius: 6px; }
+.row {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 3px 6px;
+}
+.row .statement { flex: 1; }
+.row.indicator .statement { padding-left: 14px; }
+.row.indicator .statement b { font-weight: 600; }
+.chips { display: flex; gap: 3px; flex: none; }
+.chip {
+  min-width: 34px; padding: 2px 7px; border-radius: 12px; background: var(--chip); color: var(--muted);
+  font-size: 12px; text-align: center; cursor: pointer; user-select: none; border: 1px solid transparent;
+}
+.chip .num { font-weight: 700; margin-right: 3px; }
+.chip.on { background: var(--accent); color: #fff; }
+.chip.suggested { border-color: var(--accent); color: var(--accent); }
+.row.grade { background: #f7f9fc; margin-top: 2px; }
+.row.grade .label { font-weight: 600; }
+.row.grade .suggestion { color: var(--muted); font-size: 12px; min-width: 190px; text-align: right; }
+.row.grade .grade-value { font-size: 18px; font-weight: 700; color: var(--accent); width: 26px; text-align: center; }
+.row.grade .grade-value.is-suggestion { color: var(--muted); font-weight: 400; }
+
+.dim { border-top: 1px solid var(--line); padding-top: 6px; margin-top: 6px; }
+.dim .row .statement { font-weight: 600; }
+.obs { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 0 14px; padding: 2px 0 2px 14px; }
+.row.observation { padding: 1px 6px; font-size: 13px; }
+.row.observation .statement { font-weight: 400; }
+.chip.sign { min-width: 28px; font-size: 14px; font-weight: 700; padding: 0 6px; }
+.chip.sign[data-value="1"].on { background: var(--plus); }
+.chip.sign[data-value="-1"].on { background: var(--minus); }
+.core-note {
+  display: block; width: calc(100% - 12px); margin: 3px 6px 2px; font: inherit; font-size: 13px;
+  padding: 3px 8px; border: 1px dashed var(--line); border-radius: 6px; background: transparent;
+}
+.core-note:not(:placeholder-shown) { border-style: solid; background: #fffdf5; }
+.level-hint { color: var(--muted); font-size: 12px; padding: 0 6px 2px 20px; min-height: 16px; }
+.preview {
+  margin-top: 8px; padding: 8px 10px; border-radius: 6px; background: #f7f9fc; border: 1px dashed var(--line);
+  color: var(--text); font-size: 13px; min-height: 36px;
+}
+.preview:empty::before { content: "Der Text entsteht aus den Stufen und den + / − oben."; color: var(--muted); }
+
+#toast {
+  position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); background: #1d2430; color: #fff;
+  padding: 8px 14px; border-radius: 8px; opacity: 0; transition: opacity 0.2s; pointer-events: none;
+}
+#toast.show { opacity: 0.95; }
+
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="title-group">
+    <button type="button" id="btn-sidebar" title="Projektliste ein-/ausblenden (Alt+L)" aria-controls="sidebar">☰</button>
+    <h1>Projektbewertung · Unser Kriterienkatalog</h1>
+    <span id="current-project" aria-live="polite"></span>
+  </div>
+  <div class="actions">
+    <button type="button" id="btn-csv-save" title="Strg+S">CSV speichern <kbd>Strg+S</kbd></button>
+    <button type="button" id="btn-csv-load" title="Strg+O">CSV laden <kbd>Strg+O</kbd></button>
+    <label class="option" title="Nur für das ZIP: Projektnote eine Stufe schlechter (z. B. 2 → 2-), dafür + 1 Bonuspunkt je Person, den die Gruppe behalten oder zusammenlegen kann">
+      <input type="checkbox" id="opt-bonus"> Bonuspunkt
+    </label>
+    <button type="button" id="btn-zip" title="Strg+P">PDFs als ZIP <kbd>Strg+P</kbd></button>
+    <button type="button" id="btn-overview" title="Alt+U – alle Projekte im Vergleich, nur für dich">Übersicht-PDF <kbd>Alt+U</kbd></button>
+    <input type="file" id="csv-file" accept=".csv,text/csv" hidden>
+  </div>
+</header>
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-head">
+      <span>Projekte</span>
+      <button type="button" id="btn-add" title="Alt+N">+ Neu <kbd>Alt+N</kbd></button>
+    </div>
+    <ul id="project-list" role="listbox" tabindex="0" aria-label="Projekte"></ul>
+    <section id="summary" aria-live="polite"></section>
+    <section class="help">
+      <b>↑ ↓</b> Feld · <b>← →</b> Wert · <b>1–6</b> setzen + weiter · <b>⌫</b> leeren/Vorschlag ·
+      <b>+ −</b> Beobachtung · <b>Leertaste</b> Vorschlag · <b>Enter</b> weiter · <b>Bild ↑ ↓</b> Projekt wechseln (gleiche Stelle) ·
+      <b>Esc</b> Projektliste · <b>Alt+L</b> Spalte aus/ein
+    </section>
+  </aside>
+  <main id="form" aria-label="Bewertungsbogen"></main>
+</div>
+<div id="toast" role="status"></div>
+<script type="application/json" id="catalog-data">{"title": "Unser Kriterienkatalog", "subject": "Informatik", "source": "08-ab3-kriterienkatalog-ohne-sound.abw", "areas": [{"id": "B1", "title": "Idee & Planung", "weight": 15.0, "note": null, "cores": [{"id": "B1.K1", "runs": [{"t": "Die Projektidee ist verständlich formuliert.", "b": false}], "text": "Die Projektidee ist verständlich formuliert.", "indicators": [{"id": "B1.K1.A1", "runs": [{"t": "Die Zielgruppe ist ", "b": false}, {"t": "klar benannt", "b": true}, {"t": ".", "b": false}], "text": "Die Zielgruppe ist klar benannt."}, {"id": "B1.K1.A2", "runs": [{"t": "Das Ziel und grundlegende Funktionen sind ", "b": false}, {"t": "schriftlich beschrieben", "b": true}, {"t": ".", "b": false}], "text": "Das Ziel und grundlegende Funktionen sind schriftlich beschrieben."}, {"id": "B1.K1.A3", "runs": [{"t": "Die Umsetzung der Projektidee wurde ", "b": false}, {"t": "mehrschrittig geplant", "b": true}, {"t": ".", "b": false}], "text": "Die Umsetzung der Projektidee wurde mehrschrittig geplant."}]}]}, {"id": "B2", "title": "Funktionalität", "weight": 15.0, "note": null, "cores": [{"id": "B2.K1", "runs": [{"t": "Das Projekt kann gestartet und bedient werden.", "b": false}], "text": "Das Projekt kann gestartet und bedient werden.", "indicators": [{"id": "B2.K1.A1", "runs": [{"t": "Die Steuerung ist ", "b": false}, {"t": "intuitiv", "b": true}, {"t": " verständlich.", "b": false}], "text": "Die Steuerung ist intuitiv verständlich."}, {"id": "B2.K1.A2", "runs": [{"t": "Die ", "b": false}, {"t": "wichtigsten Funktionen", "b": true}, {"t": " funktionieren.", "b": false}], "text": "Die wichtigsten Funktionen funktionieren."}, {"id": "B2.K1.A3", "runs": [{"t": "Das Spiel wurde ", "b": false}, {"t": "mehrfach getestet", "b": true}, {"t": " und verbessert.", "b": false}], "text": "Das Spiel wurde mehrfach getestet und verbessert."}, {"id": "B2.K1.A4", "runs": [{"t": "Fehler wurden ", "b": false}, {"t": "möglichst behoben", "b": true}, {"t": ".", "b": false}], "text": "Fehler wurden möglichst behoben."}]}]}, {"id": "B3", "title": "Programmierung", "weight": 15.0, "note": "Wer Variablen/Schleifen/Bedingungen noch nicht kennt: Die ersten beiden Punkte reichen als Mindestziel, der Rest ist zunächst Lernziel statt Maßstab.", "cores": [{"id": "B3.K1", "runs": [{"t": "Der Code ist übersichtlich aufgebaut.", "b": false}], "text": "Der Code ist übersichtlich aufgebaut.", "indicators": [{"id": "B3.K1.A1", "runs": [{"t": "Anstelle von Wiederholungen werden ", "b": false}, {"t": "Schleifen", "b": true}, {"t": " eingesetzt.", "b": false}], "text": "Anstelle von Wiederholungen werden Schleifen eingesetzt."}, {"id": "B3.K1.A2", "runs": [{"t": "Variablen werden ", "b": false}, {"t": "klar", "b": true}, {"t": " nach ihrem Zweck benannt.", "b": false}], "text": "Variablen werden klar nach ihrem Zweck benannt."}, {"id": "B3.K1.A3", "runs": [{"t": "Das Programm nutzt ", "b": false}, {"t": "verschiedene", "b": true}, {"t": " Kontrollstrukturen: Verzweigungen, Nachrichten, ...", "b": false}], "text": "Das Programm nutzt verschiedene Kontrollstrukturen: Verzweigungen, Nachrichten, ..."}]}, {"id": "B3.K2", "runs": [{"t": "Der Code ist korrekt.", "b": false}], "text": "Der Code ist korrekt.", "indicators": [{"id": "B3.K2.A1", "runs": [{"t": "Jeder Codeblock erfüllt einen ", "b": false}, {"t": "klaren", "b": true}, {"t": " Zweck.", "b": false}], "text": "Jeder Codeblock erfüllt einen klaren Zweck."}, {"id": "B3.K2.A2", "runs": [{"t": "Der Code wurde ", "b": false}, {"t": "ausführlich", "b": true}, {"t": " getestet, um möglichst viele Fehler zu korrigieren.", "b": false}], "text": "Der Code wurde ausführlich getestet, um möglichst viele Fehler zu korrigieren."}]}]}, {"id": "B4", "title": "Gestaltung", "weight": 15.0, "note": null, "cores": [{"id": "B4.K1", "runs": [{"t": "Die Grafik (Figuren, Hintergründe) passt zur Projektidee.", "b": false}], "text": "Die Grafik (Figuren, Hintergründe) passt zur Projektidee.", "indicators": [{"id": "B4.K1.A1", "runs": [{"t": "Spielabläufe sind ansprechend ", "b": false}, {"t": "animiert", "b": true}, {"t": ".", "b": false}], "text": "Spielabläufe sind ansprechend animiert."}, {"id": "B4.K1.A2", "runs": [{"t": "Steuerbare Figuren und Spielelemente sind ", "b": false}, {"t": "gut erkennbar", "b": true}, {"t": ".", "b": false}], "text": "Steuerbare Figuren und Spielelemente sind gut erkennbar."}, {"id": "B4.K1.A3", "runs": [{"t": "Die Bühne ist ", "b": false}, {"t": "übersichtlich", "b": true}, {"t": " gestaltet.", "b": false}], "text": "Die Bühne ist übersichtlich gestaltet."}]}]}, {"id": "B5", "title": "Eigenständigkeit", "weight": 15.0, "note": null, "cores": [{"id": "B5.K1", "runs": [{"t": "Eigene Ideen und Entscheidungen sind erkennbar.", "b": false}], "text": "Eigene Ideen und Entscheidungen sind erkennbar.", "indicators": [{"id": "B5.K1.A1", "runs": [{"t": "Das Spiel unterscheidet sich ", "b": false}, {"t": "deutlich", "b": true}, {"t": " von anderen Spielen.", "b": false}], "text": "Das Spiel unterscheidet sich deutlich von anderen Spielen."}, {"id": "B5.K1.A2", "runs": [{"t": "Die Grafiken sind ", "b": false}, {"t": "bewusst", "b": true}, {"t": " ausgewählt oder ", "b": false}, {"t": "selbst", "b": true}, {"t": " gestaltet.", "b": false}], "text": "Die Grafiken sind bewusst ausgewählt oder selbst gestaltet."}, {"id": "B5.K1.A3", "runs": [{"t": "Texte und Dialoge im Spiel wurden ", "b": false}, {"t": "persönlich", "b": true}, {"t": " formuliert.", "b": false}], "text": "Texte und Dialoge im Spiel wurden persönlich formuliert."}]}]}, {"id": "B6", "title": "Dokumentation", "weight": 25.0, "note": null, "cores": [{"id": "B6.K1", "runs": [{"t": "Die Entwicklung wird während der Arbeit dokumentiert.", "b": false}], "text": "Die Entwicklung wird während der Arbeit dokumentiert.", "indicators": [{"id": "B6.K1.A1", "runs": [{"t": "Wichtige ", "b": false}, {"t": "Probleme und Lösungen", "b": true}, {"t": " werden festgehalten.", "b": false}], "text": "Wichtige Probleme und Lösungen werden festgehalten."}, {"id": "B6.K1.A2", "runs": [{"t": "Änderungen", "b": true}, {"t": " gegenüber der ursprünglichen Planung werden dokumentiert.", "b": false}], "text": "Änderungen gegenüber der ursprünglichen Planung werden dokumentiert."}, {"id": "B6.K1.A3", "runs": [{"t": "Übernommene", "b": true}, {"t": " Materialien oder Ideen werden im Plan kenntlich gemacht.", "b": false}], "text": "Übernommene Materialien oder Ideen werden im Plan kenntlich gemacht."}, {"id": "B6.K1.A4", "runs": [{"t": "Das fertige Projekt wurde mithilfe ", "b": false}, {"t": "des Plans", "b": true}, {"t": " reflektiert.", "b": false}], "text": "Das fertige Projekt wurde mithilfe des Plans reflektiert."}]}]}]}</script>
+<script type="application/json" id="process-data">{"intro": "Rückmeldung zu eurer Arbeitsweise – nicht Teil der Projektnote", "dimensions": [{"id": "selbst", "title": "Selbstständigkeit", "levels": ["Ihr habt kaum selbstständig gearbeitet und wart oft auf Hilfe angewiesen.", "Ihr habt teilweise selbstständig gearbeitet, brauchtet aber häufig Anstöße.", "Ihr habt überwiegend selbstständig gearbeitet und nur selten Hilfe gebraucht.", "Ihr habt sehr selbstständig gearbeitet und Probleme meist allein gelöst."], "observations": [{"id": "suchen", "label": "Lösungssuche (Tutorials, KI-Chats)", "plus": "Bei Problemen habt ihr zuerst selbst nach Lösungen gesucht, zum Beispiel mit Tutorials und KI-Chats.", "minus": "Bei Problemen habt ihr selten selbst nach Lösungen gesucht, obwohl Tutorials und KI-Chats geholfen hätten.", "legacy": {"suchen": 1}}, {"id": "fragen", "label": "Fragen stellen", "plus": "Wenn ihr nicht weiterkamt, habt ihr gezielte Fragen gestellt.", "minus": "Wenn ihr nicht weiterkamt, habt ihr lange nicht oder nur ungenau nachgefragt.", "legacy": {"fragen": 1}}, {"id": "ausprobiert", "label": "Eigene Ideen ausprobieren", "plus": "Eigene Lösungsideen habt ihr mutig ausprobiert.", "minus": "Oft habt ihr gewartet, statt selbst etwas auszuprobieren.", "legacy": {"ausprobiert": 1, "gewartet": -1}}]}, {"id": "orga", "title": "Organisation", "levels": ["Eure Arbeit war kaum geplant und oft unübersichtlich.", "Eure Arbeit war teilweise organisiert, manches ging aber durcheinander.", "Ihr habt eure Arbeit überwiegend gut organisiert.", "Ihr habt eure Arbeit sehr gut geplant und organisiert."], "observations": [{"id": "verteilt", "label": "Aufgabenverteilung", "plus": "Die Aufgaben waren sinnvoll im Team verteilt.", "minus": "Die Arbeit war im Team ungleich verteilt.", "legacy": {"verteilt": 1, "ungleich": -1}}, {"id": "plan", "label": "Projektplan", "plus": "Euren Projektplan habt ihr genutzt, um den Überblick zu behalten.", "minus": "Euren Projektplan habt ihr kaum genutzt, dadurch ging manchmal der Überblick verloren.", "legacy": {"plan": 1}}, {"id": "zeit", "label": "Zeiteinteilung", "plus": "Ihr habt eure Zeit gut eingeteilt.", "minus": "Eure Zeit habt ihr nicht gut eingeteilt, sodass es am Ende knapp wurde.", "legacy": {"zeit": 1}}, {"id": "gespeichert", "label": "Projektstände sichern", "plus": "Eure Projektstände waren zuverlässig gespeichert und schnell auffindbar.", "minus": "Projektstände waren manchmal nicht gespeichert oder nicht auffindbar.", "legacy": {"gespeichert": -1}}]}, {"id": "verhalten", "title": "Arbeitsverhalten", "levels": ["Ihr habt euch kaum auf die Arbeit konzentriert.", "Ihr habt zeitweise konzentriert gearbeitet, euch aber oft ablenken lassen.", "Ihr habt meistens konzentriert und engagiert gearbeitet.", "Ihr habt durchgehend konzentriert und engagiert gearbeitet."], "observations": [{"id": "unterstuetzt", "label": "Gegenseitige Unterstützung", "plus": "Ihr habt euch gegenseitig unterstützt und Dinge erklärt.", "minus": "Ihr habt eher nebeneinander als miteinander gearbeitet und euch selten geholfen.", "legacy": {"unterstuetzt": 1}}, {"id": "respekt", "label": "Umgang miteinander", "plus": "Eure Zusammenarbeit war respektvoll und freundlich.", "minus": "Im Umgang miteinander gab es öfter unfreundliche Momente.", "legacy": {"respekt": 1}}, {"id": "feedback", "label": "Rückmeldungen umsetzen", "plus": "Rückmeldungen habt ihr aufgenommen und umgesetzt.", "minus": "Rückmeldungen habt ihr nur selten umgesetzt.", "legacy": {"feedback": 1}}, {"id": "ausdauer", "label": "Ausdauer bei Problemen", "plus": "Auch bei schwierigen Problemen seid ihr drangeblieben.", "minus": "Bei schwierigen Problemen habt ihr schnell aufgegeben.", "legacy": {"ausdauer": 1}}, {"id": "fokus", "label": "Ablenkung", "plus": "Von anderen Spielen oder Seiten habt ihr euch nicht ablenken lassen.", "minus": "Ihr habt euch häufiger ablenken lassen, zum Beispiel durch andere Spiele.", "legacy": {"abgelenkt": -1}}]}, {"id": "reflexion", "title": "Wöchentliche Reflexion", "levels": ["An der wöchentlichen Reflexion habt ihr euch kaum beteiligt.", "An der wöchentlichen Reflexion habt ihr euch teilweise beteiligt.", "An der wöchentlichen Reflexion habt ihr euch meistens gut beteiligt.", "An der wöchentlichen Reflexion habt ihr euch jede Woche gründlich beteiligt."], "observations": [{"id": "konkret", "label": "Konkretheit", "plus": "Eure Reflexionen waren konkret und nannten Probleme und Lösungen.", "minus": "Eure Reflexionen waren oft sehr knapp.", "legacy": {"konkret": 1, "knapp": -1}}, {"id": "ziele", "label": "Ziele für die nächste Woche", "plus": "Aus der Reflexion habt ihr euch Ziele für die nächste Woche gesetzt.", "minus": "Aus der Reflexion habt ihr selten Ziele für die nächste Woche abgeleitet.", "legacy": {"ziele": 1}}, {"id": "ehrlich", "label": "Selbstkritik", "plus": "Ihr habt ehrlich und selbstkritisch auf eure Arbeit geschaut.", "minus": "Eigene Schwierigkeiten habt ihr in der Reflexion kaum angesprochen.", "legacy": {"ehrlich": 1}}, {"id": "regelmaessig", "label": "Regelmäßigkeit", "plus": "Eure Reflexion lag jede Woche vor.", "minus": "Die Reflexion fehlte mehrmals.", "legacy": {"fehlte": -1}}]}]}</script>
+<script>
+/**
+ * Notenregeln – die eine Quelle für Stufen, Notenskala und Notenvorschlag.
+ *
+ * - LEVELS: die vier Erfüllungsstufen (Anzeichen und Arbeitsprozess).
+ * - GRADE_STEPS: Einzelnoten sind immer ganze Noten 1 … 6.
+ * - Vorschlag: 5 − D, D = Durchschnitt aller gesetzten Stufen
+ *   (alle auf 4 → 1, alle auf 1 → 4), auf eine ganze Note gerundet;
+ *   ein exaktes ,5 rundet zur besseren Note.
+ * - Nur die Gesamtnote trägt eine Tendenz: Sie wird auf die nächste Stufe der
+ *   Notenleiter TENDENCY_STEPS gerundet (k+ = k − 0,3, k, k− = k + 0,3);
+ *   bei Gleichstand gewinnt die bessere Note.
+ * - Stärke: Anzeichen ab Stufe STRENGTH_MIN (Einzel- und Gesamt-PDF).
+ * - Arbeitsprozess-Note (eigene Note, 1,0 … 5,0, nur Browser + Gesamt-PDF):
+ *   je Dimension gewichtetes Mittel aus Stufe (Gewicht 1, Stufe 1…4 → 0…1)
+ *   und markierten Beobachtungen (je Gewicht OBS_WEIGHT, + → 1, − → 0);
+ *   die Dimensionen zählen gleich; Note = 5 − 4 · Mittel.
+ */
+(function (PB) {
+  "use strict";
+
+  /** Erfüllungsstufen; `value` ist zugleich die Zahltaste. */
+  const LEVELS = [
+    { value: 1, short: "nicht", label: "nicht erfüllt" },
+    { value: 2, short: "teils", label: "in Teilen erfüllt" },
+    { value: 3, short: "großteils", label: "großteils erfüllt" },
+    { value: 4, short: "komplett", label: "komplett erfüllt" },
+  ];
+
+  /** Ganze Noten für Kernkompetenzen und Arbeitsprozess. */
+  const GRADE_STEPS = [1, 2, 3, 4, 5, 6];
+
+  /** Ganze Note als Text, null → "–". */
+  function formatGrade(value) {
+    return value === null || value === undefined ? "–" : String(value);
+  }
+
+  /** Dezimaldarstellung mit Komma und einer Nachkommastelle (CSV, Bereichs-/Gesamtnote). */
+  function formatDecimal(value) {
+    if (value === null || value === undefined || Number.isNaN(value)) return "";
+    return (Math.round(value * 10) / 10).toFixed(1).replace(".", ",");
+  }
+
+  /** Bereichsnote (Mittel ganzer Noten): ganzzahlig "2", sonst "2,5"; null → "–". */
+  function formatMean(value) {
+    if (value === null || value === undefined || Number.isNaN(value)) return "–";
+    return Math.abs(value - Math.round(value)) < 0.005 ? String(Math.round(value)) : formatDecimal(value);
+  }
+
+  /**
+   * Notenleiter der Gesamtnote, von gut nach schlecht:
+   * 1, 1-, 2+, 2, 2-, …, 5-, 6+, 6 (Werte 1,0 · 1,3 · 1,7 · 2,0 · 2,3 · …).
+   * "1+" und "6-" fehlen, weil eine Gesamtnote nie außerhalb von 1 … 6 liegt.
+   */
+  const TENDENCY_STEPS = GRADE_STEPS.flatMap((k) => [
+    { value: k - 0.3, label: k + "+" },
+    { value: k, label: String(k) },
+    { value: k + 0.3, label: k + "-" },
+  ]).filter((step) => step.value >= 1 && step.value <= 6);
+
+  /** Toleranz für Gleitkomma-Gleichstände (z. B. 2,15 genau zwischen 2,0 und 2,3). */
+  const TIE_EPS = 1e-9;
+
+  /**
+   * Index der nächsten Stufe in TENDENCY_STEPS. Die Leiter ist aufsteigend
+   * (gut → schlecht) sortiert; eine spätere Stufe gewinnt nur, wenn sie
+   * echt näher liegt – so bleibt bei Gleichstand die bessere Note stehen.
+   * Beispiele: 2,15 → "2", 2,16 → "2-", 2,5 → "2-", 1,85 → "2+".
+   * @returns {number|null} null bei fehlendem Wert
+   */
+  function tendencyIndex(value) {
+    if (value === null || value === undefined || Number.isNaN(value)) return null;
+    let best = 0;
+    TENDENCY_STEPS.forEach((step, i) => {
+      if (Math.abs(value - step.value) < Math.abs(value - TENDENCY_STEPS[best].value) - TIE_EPS) best = i;
+    });
+    return best;
+  }
+
+  /**
+   * Gesamtnote als Note mit Tendenz ("2-"), nie als Zahl.
+   * @param {number|null} value ungerundete Gesamtnote
+   * @param {number} [shift=0] Stufen schlechter (1 = Bonus-Variante: 2 → 2-),
+   *   begrenzt auf die schlechteste Stufe "6"
+   * @returns {string} Note, "–" ohne Wert
+   */
+  function formatTendency(value, shift = 0) {
+    const index = tendencyIndex(value);
+    if (index === null) return "–";
+    return TENDENCY_STEPS[Math.min(TENDENCY_STEPS.length - 1, index + shift)].label;
+  }
+
+  /**
+   * Liest eine getippte Einzelnote ("1" … "6").
+   * @returns {number|null|undefined} Note, `null` für leer, `undefined` für ungültig.
+   */
+  function parseGrade(text) {
+    const raw = String(text === null || text === undefined ? "" : text).trim();
+    if (raw === "") return null;
+    return /^[1-6]$/.test(raw) ? Number(raw) : undefined;
+  }
+
+  /** Nächste ganze Note in Richtung `dir` (+1 = schlechter, −1 = besser), begrenzt auf 1…6. */
+  function stepGrade(value, dir) {
+    if (value === null || value === undefined) return dir > 0 ? 1 : 6;
+    return Math.min(6, Math.max(1, value + dir));
+  }
+
+  /** Arithmetisches Mittel; `null` bei leerer Liste. */
+  function mean(values) {
+    return values.length ? values.reduce((sum, v) => sum + v, 0) / values.length : null;
+  }
+
+  /**
+   * Notenvorschlag 5 − D aus gesetzten Stufen.
+   * @param {number[]} levels Stufen 1…4 (nicht gesetzte vorher herausfiltern)
+   * @returns {{grade:number, raw:number, used:number}|null} `raw` = ungerundetes 5 − D
+   */
+  function suggest(levels) {
+    if (!levels.length) return null;
+    const raw = 5 - mean(levels);
+    // ,5 zur besseren Note: ceil(raw - 0.5) statt round().
+    return { grade: Math.max(1, Math.ceil(raw - 0.5)), raw, used: levels.length };
+  }
+
+  /** Ab dieser Stufe (3 = großteils erfüllt) gilt ein Anzeichen als Stärke. */
+  const STRENGTH_MIN = 3;
+
+  /** Ist diese Stufe eine Stärke? (leer → nein) */
+  function isStrength(level) {
+    return (level || 0) >= STRENGTH_MIN;
+  }
+
+  /** Gewicht einer markierten Beobachtung relativ zur Stufe ihrer Dimension. */
+  const OBS_WEIGHT = 1 / 3;
+
+  /**
+   * Arbeitsprozess-Note aus Dimensionen [{level, signs}] (level 1…4 oder leer,
+   * signs = Liste aus +1/−1). Dimensionen ohne Angaben entfallen.
+   * @returns {number|null} 1,0 (alles gut) … 5,0 (alles schlecht)
+   */
+  function processGrade(dimensions) {
+    const scores = dimensions.map(({ level, signs }) => {
+      let sum = level ? (level - 1) / 3 : 0;
+      let weight = level ? 1 : 0;
+      signs.forEach((sign) => { sum += OBS_WEIGHT * (sign > 0 ? 1 : 0); weight += OBS_WEIGHT; });
+      return weight ? sum / weight : null;
+    }).filter((s) => s !== null);
+    return scores.length ? 5 - 4 * mean(scores) : null;
+  }
+
+  PB.grades = {
+    LEVELS, GRADE_STEPS, TENDENCY_STEPS, STRENGTH_MIN, OBS_WEIGHT, formatGrade, formatDecimal, formatMean, formatTendency,
+    parseGrade, stepGrade, suggest, mean, isStrength, processGrade,
+  };
+})(window.PB = window.PB || {});
+
+;
+/**
+ * Zustand: eingebettete Daten (Katalog, Arbeitsprozess), Projektliste,
+ * aktuelles Projekt und Zwischenspeicher im Browser (localStorage).
+ *
+ * Ein Projekt ist ein schlichtes Objekt:
+ *   { id, name, members,
+ *     ind:   { "B1.K1.A2": 3 },      // Anzeichen-Stufen 1…4 (fehlend = offen)
+ *     cores: { "B1.K1": 2 },         // nur MANUELLE Noten; fehlend = Vorschlag gilt
+ *     notes: { "B1.K1": "…" },       // Freitext je Kernkompetenz (PDF: unter den Stärken)
+ *     proc:  { "selbst": 4 },        // Arbeitsprozess-Stufen (nur für den Text)
+ *     obs:   { "selbst.fragen": 1, "orga.zeit": -1 } }  // +1 positiv, −1 negativ, fehlend = nicht erwähnt
+ *
+ * Altformat (bis 2026-11-22): obs waren einzelne Häkchen `{ "selbst.gewartet": true }`.
+ * `migrateObs` überträgt sie über die `legacy`-Angaben in arbeitsprozess.json
+ * (alte ID → Paar + Vorzeichen) – für Zwischenspeicher und CSV-Import gleichermaßen.
+ *
+ * Komfort-Schalter (Spalte, Bonus-Variante) laufen über readPref/writePref.
+ *
+ * localStorage ist nur Komfort (überlebt Neuladen); die dauerhafte Sicherung
+ * ist der CSV-Export. Zugriffe sind abgesichert, weil der Speicher in
+ * manchen Browsermodi fehlt.
+ */
+(function (PB) {
+  "use strict";
+
+  PB.catalog = JSON.parse(document.getElementById("catalog-data").textContent);
+  PB.process = JSON.parse(document.getElementById("process-data").textContent);
+
+  const STORAGE_KEY = "projektbewertung:" + PB.catalog.source;
+  const listeners = [];
+  const state = { projects: [], current: -1 };
+
+  /** Alle Kernkompetenzen in Katalogreihenfolge, je mit ihrem Bereich. */
+  function allCores() {
+    return PB.catalog.areas.flatMap((area) => area.cores.map((core) => ({ area, core })));
+  }
+
+  /** Leeres Projekt mit eindeutiger ID. */
+  function blankProject() {
+    return {
+      id: "p" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+      name: "", members: "", ind: {}, cores: {}, notes: {}, proc: {}, obs: {},
+    };
+  }
+
+  /** Alte Häkchen-Schlüssel → {key, sign} des neuen Paars (aus arbeitsprozess.json). */
+  const LEGACY_OBS = new Map(PB.process.dimensions.flatMap((dim) => dim.observations.flatMap((obs) =>
+    Object.entries(obs.legacy || {}).map(([oldId, sign]) => [`${dim.id}.${oldId}`, { key: `${dim.id}.${obs.id}`, sign }]))));
+
+  /**
+   * Überträgt Altformat-Häkchen (Wert `true`) auf ±1-Paare; neue Werte bleiben.
+   * Unbekannte Altschlüssel entfallen. Ein ausdrücklicher neuer Wert hat Vorrang.
+   */
+  function migrateObs(obs) {
+    const result = {};
+    const legacy = [];
+    for (const [key, value] of Object.entries(obs || {})) {
+      if (value === 1 || value === -1) result[key] = value;
+      else if (value === true && LEGACY_OBS.has(key)) legacy.push(LEGACY_OBS.get(key));
+    }
+    legacy.forEach(({ key, sign }) => { if (!(key in result)) result[key] = sign; });
+    return result;
+  }
+
+  /** Projekt aus Speicher/Import vervollständigen und ins aktuelle Format bringen. */
+  function normalize(project) {
+    const result = Object.assign(blankProject(), project);
+    result.obs = migrateObs(result.obs);
+    return result;
+  }
+
+  /** Anzeigename eines Projekts (Ersatztext, solange kein Name eingetragen ist). */
+  function displayName(project) {
+    return project.name || "Projekt ohne Namen";
+  }
+
+  /** Meldet allen Beobachtern eine Änderung und speichert zwischen. */
+  function changed(kind) {
+    persist();
+    listeners.forEach((fn) => fn(kind || "value"));
+  }
+
+  /** Schreibt den Zustand in den Browser-Zwischenspeicher (Fehler werden ignoriert). */
+  function persist() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    } catch (error) {
+      /* privater Modus o. Ä.: CSV bleibt die Sicherung */
+    }
+  }
+
+  /**
+   * Liest eine Komfort-Einstellung (z. B. Spalte ausgeblendet, Bonus-Variante)
+   * aus dem Browser. Eine Quelle für alle solchen Schalter, abgesichert wie
+   * persist(): ohne Speicher gilt `fallback`.
+   * @param {string} key vollständiger Schlüssel, z. B. "projektbewertung:zip-bonus"
+   * @param {string|null} fallback Wert, wenn nichts gespeichert oder kein Speicher da ist
+   * @returns {string|null}
+   */
+  function readPref(key, fallback) {
+    try {
+      const saved = localStorage.getItem(key);
+      return saved === null ? fallback : saved;
+    } catch (error) {
+      return fallback;
+    }
+  }
+
+  /** Speichert eine Komfort-Einstellung; ohne Speicher gilt sie nur bis zum Neuladen. */
+  function writePref(key, value) {
+    try {
+      localStorage.setItem(key, value);
+    } catch (error) {
+      /* privater Modus o. Ä. */
+    }
+  }
+
+  /** Lädt den Zwischenspeicher; ohne gültige Daten startet ein leeres Projekt. */
+  function restore() {
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
+      if (saved && Array.isArray(saved.projects) && saved.projects.length) {
+        state.projects = saved.projects.map(normalize);
+        state.current = Math.min(Math.max(0, saved.current | 0), state.projects.length - 1);
+        return;
+      }
+    } catch (error) {
+      /* defekter Speicher: neu anfangen */
+    }
+    state.projects = [blankProject()];
+    state.current = 0;
+  }
+
+  /** Aktuelles Projekt (nie undefined, solange restore() lief). */
+  function current() {
+    return state.projects[state.current];
+  }
+
+  /** Wechselt zum Projekt mit Index `index` (wird begrenzt). */
+  function select(index) {
+    const next = Math.min(Math.max(0, index), state.projects.length - 1);
+    if (next === state.current) return;
+    state.current = next;
+    changed("select");
+  }
+
+  /** Legt ein neues Projekt an und wählt es aus. */
+  function addProject() {
+    state.projects.push(blankProject());
+    state.current = state.projects.length - 1;
+    changed("list");
+  }
+
+  /** Entfernt ein Projekt; die Liste bleibt nie leer. */
+  function removeProject(index) {
+    state.projects.splice(index, 1);
+    if (!state.projects.length) state.projects.push(blankProject());
+    state.current = Math.min(state.current, state.projects.length - 1);
+    changed("list");
+  }
+
+  /** Ersetzt alle Projekte (CSV-Import). */
+  function replaceProjects(projects) {
+    state.projects = projects.length ? projects.map(normalize) : [blankProject()];
+    state.current = 0;
+    changed("list");
+  }
+
+  /**
+   * Ändert ein Feld des aktuellen Projekts.
+   * @param {string} bucket "name" | "members" | "ind" | "cores" | "notes" | "proc" | "obs"
+   * @param {string|null} key Schlüssel innerhalb des Buckets (bei Textfeldern null)
+   * @param {*} value null/undefined/false/0/"" löscht den Eintrag
+   */
+  function update(bucket, key, value) {
+    const project = current();
+    if (key === null) {
+      project[bucket] = value;
+    } else if (value === null || value === undefined || value === false || value === 0 || value === "") {
+      delete project[bucket][key];
+    } else {
+      project[bucket][key] = value;
+    }
+    changed("value");
+  }
+
+  /** Registriert einen Beobachter `fn(kind)` mit kind ∈ value | select | list. */
+  function onChange(fn) {
+    listeners.push(fn);
+  }
+
+  PB.state = {
+    state, allCores, blankProject, restore, current, select, addProject, removeProject,
+    replaceProjects, update, onChange, normalize, displayName, readPref, writePref,
+    legacyObsKeys: () => Array.from(LEGACY_OBS.keys()),
+  };
+})(window.PB = window.PB || {});
+
+;
+/**
+ * Berechnet für ein Projekt alle Noten aus den Eingaben.
+ *
+ * - Kernkompetenz: manuelle (ganze) Note, sonst Vorschlag 5 − D aus ihren
+ *   Anzeichen (PB.grades.suggest).
+ * - Bereich: Mittel seiner Kernkompetenzen (alle zählen gleich), ungerundet.
+ * - Projekt: nach Katalog-Gewichtung gewichtetes Mittel der Bereiche;
+ *   nur diese Gesamtnote wird mit Tendenz (+/−) angezeigt.
+ * - Arbeitsprozess: eigene Kommanote 1,0 … 5,0 (PB.grades.processGrade),
+ *   NICHT Teil der Projektnote; angezeigt nur im Browser und in der
+ *   Gesamt-PDF, nicht in den Einzel-PDFs für die Gruppen.
+ *
+ * "complete" ist false, solange etwas fehlt; die Note ist dann vorläufig
+ * (Mittel über das Vorhandene, Gewichte neu normiert).
+ */
+(function (PB) {
+  "use strict";
+
+  const { suggest, mean } = PB.grades;
+
+  /** Vorschlag + effektive Note einer Kernkompetenz. */
+  function evaluateCore(project, core) {
+    const levels = core.indicators.map((ind) => project.ind[ind.id]).filter(Boolean);
+    const suggestion = suggest(levels);
+    const manual = project.cores[core.id];
+    const hasManual = typeof manual === "number";
+    return {
+      suggestion,
+      manual: hasManual,
+      grade: hasManual ? manual : suggestion ? suggestion.grade : null,
+      rated: levels.length,
+    };
+  }
+
+  /** Bereichsnote = Mittel der vorhandenen Kernkompetenz-Noten. */
+  function evaluateArea(cores) {
+    const grades = cores.map((c) => c.grade).filter((g) => g !== null);
+    return { grade: mean(grades), complete: grades.length === cores.length };
+  }
+
+  /** Gewichtetes Mittel über Bereiche mit Note. */
+  function weightedTotal(areas) {
+    let sum = 0;
+    let weight = 0;
+    let complete = true;
+    for (const { area, result } of areas) {
+      if (result.grade === null) {
+        complete = false;
+        continue;
+      }
+      complete = complete && result.complete;
+      sum += result.grade * area.weight;
+      weight += area.weight;
+    }
+    return { grade: weight ? sum / weight : null, complete: complete && weight > 0 };
+  }
+
+  /** Arbeitsprozess-Note; vollständig, wenn jede Dimension eine Stufe hat. */
+  function evaluateProcess(project) {
+    const dims = PB.process.dimensions.map((dim) => ({
+      level: project.proc[dim.id] || null,
+      signs: dim.observations.map((obs) => project.obs[dim.id + "." + obs.id]).filter((v) => v === 1 || v === -1),
+    }));
+    return { grade: PB.grades.processGrade(dims), complete: dims.every((d) => d.level) };
+  }
+
+  /**
+   * Alle Ergebnisse eines Projekts.
+   * @returns {{cores:Object, areas:Object, total:Object, process:{grade, complete}, progress:{done:number, all:number}}}
+   */
+  function evaluate(project) {
+    const cores = {};
+    const areas = {};
+    const areaResults = [];
+    let done = 0;
+    let all = 0;
+    for (const area of PB.catalog.areas) {
+      const results = area.cores.map((core) => (cores[core.id] = evaluateCore(project, core)));
+      areas[area.id] = evaluateArea(results);
+      areaResults.push({ area, result: areas[area.id] });
+      all += results.length;
+      done += results.filter((r) => r.grade !== null).length;
+    }
+    return { cores, areas, total: weightedTotal(areaResults), process: evaluateProcess(project), progress: { done, all } };
+  }
+
+  PB.evaluate = evaluate;
+})(window.PB = window.PB || {});
+
+;
+/**
+ * Baut aus den angekreuzten Arbeitsprozess-Bausteinen den Rückmeldetext.
+ *
+ * Pro Dimension (arbeitsprozess.json): Satz der gewählten Stufe, danach die
+ * mit + markierten Beobachtungen (Satz `plus`), dann die mit − markierten
+ * (Satz `minus`), jeweils in Dateireihenfolge. Dimensionen ohne Stufe und ohne
+ * Beobachtung entfallen. Es muss kein Wort getippt werden.
+ */
+(function (PB) {
+  "use strict";
+
+  /**
+   * Absätze je Dimension.
+   * @returns {{title:string, text:string}[]}
+   */
+  function paragraphs(project) {
+    const result = [];
+    for (const dim of PB.process.dimensions) {
+      const level = project.proc[dim.id];
+      const marked = (sign) => dim.observations.filter((obs) => project.obs[dim.id + "." + obs.id] === sign);
+      const sentences = [
+        ...(level ? [dim.levels[level - 1]] : []),
+        ...marked(1).map((obs) => obs.plus),
+        ...marked(-1).map((obs) => obs.minus),
+      ];
+      if (sentences.length) result.push({ title: dim.title, text: sentences.join(" ") });
+    }
+    return result;
+  }
+
+  /** Gesamter Text als ein Fließtext (für Vorschau und CSV). */
+  function fullText(project) {
+    return paragraphs(project).map((p) => p.text).join(" ");
+  }
+
+  PB.processText = { paragraphs, fullText };
+})(window.PB = window.PB || {});
+
+;
+/**
+ * CSV-Export und -Import (Excel-tauglich: Semikolon, UTF-8 mit BOM, CRLF).
+ *
+ * Eine Spaltenliste (`columns()`) definiert Export UND Import – keine zweite
+ * Zuordnung. Jeder Spaltenkopf beginnt mit einem stabilen Code
+ * ("B3.K2.A1 Jeder Codeblock …"); beim Laden zählt nur dieser Code, sodass
+ * Tippfehlerkorrekturen im Katalogtext alte CSVs nicht unbrauchbar machen.
+ * Spalten ohne `set` (Noten, Text) sind reine Ergebnisspalten, Spalten ohne
+ * `get` reine Lesespalten für alte CSVs (Häkchen-Format bis 2026-11-22).
+ */
+(function (PB) {
+  "use strict";
+
+  const G = PB.grades;
+  const SEP = ";";
+
+  /** Liste aller Spalten: {code, header, get(project, ev), set?(project, text)}. */
+  function columns() {
+    const cols = [
+      { code: "Projekt", header: "Projekt", get: (p) => p.name, set: (p, v) => (p.name = v) },
+      { code: "Beteiligte", header: "Beteiligte", get: (p) => p.members, set: (p, v) => (p.members = v) },
+      { code: "Gesamtnote", header: "Gesamtnote", get: (p, ev) => G.formatDecimal(ev.total.grade) },
+      { code: "Tendenz", header: "Tendenz Gesamtnote", get: (p, ev) => (ev.total.grade ? G.formatTendency(ev.total.grade) : "") },
+    ];
+    for (const area of PB.catalog.areas) {
+      cols.push({ code: area.id, header: `${area.id} ${area.title} (Bereich, ${area.weight} %)`,
+        get: (p, ev) => G.formatDecimal(ev.areas[area.id].grade) });
+      for (const core of area.cores) {
+        cols.push({ code: core.id, header: `${core.id} ${core.text}`,
+          get: (p, ev) => gradeText(ev.cores[core.id].grade), set: (p, v) => setKey(p.cores, core.id, G.parseGrade(v)) });
+        cols.push(manualColumn(core.id, core.id, (p) => typeof p.cores[core.id] === "number"));
+        cols.push({ code: core.id + ".t", header: `${core.id}.t Freitext (im PDF unter den Stärken)`,
+          get: (p) => p.notes[core.id] || "", set: (p, v) => setKey(p.notes, core.id, v.trim() ? v : null) });
+        for (const ind of core.indicators) {
+          cols.push({ code: ind.id, header: `${ind.id} ${ind.text}`,
+            get: (p) => levelText(p.ind[ind.id]), set: (p, v) => setKey(p.ind, ind.id, parseLevel(v)) });
+        }
+      }
+    }
+    cols.push({ code: "AP-Note", header: "AP-Note Arbeitsprozess (eigene Note 1,0–5,0, nicht Teil der Projektnote)",
+      get: (p, ev) => G.formatDecimal(ev.process.grade) });
+    for (const dim of PB.process.dimensions) {
+      cols.push({ code: "AP." + dim.id, header: `AP.${dim.id} ${dim.title} (Stufe 1–4)`,
+        get: (p) => levelText(p.proc[dim.id]), set: (p, v) => setKey(p.proc, dim.id, parseLevel(v)) });
+      for (const obs of dim.observations) {
+        const key = dim.id + "." + obs.id;
+        cols.push({ code: "AP." + key, header: `AP.${key} ${dim.title}: ${obs.label} (1 = +, -1 = −)`,
+          get: (p) => (p.obs[key] ? String(p.obs[key]) : ""), set: (p, v) => setKey(p.obs, key, parseSign(v)) });
+      }
+    }
+    cols.push({ code: "AP-Text", header: "AP-Text Rückmeldung Arbeitsprozess", get: (p) => PB.processText.fullText(p) });
+    const codes = new Set(cols.map((c) => c.code));
+    for (const key of PB.state.legacyObsKeys()) {
+      if (!codes.has("AP." + key)) cols.push({ code: "AP." + key, set: (p, v) => setKey(p.obs, key, v.trim() !== "" || null) });
+    }
+    return cols;
+  }
+
+  /**
+   * Beobachtung aus Text: 1/+/plus → 1, -1/−/minus → −1, leer → null.
+   * Anderer Inhalt (Altformat "x") → true; `PB.state.normalize` überträgt es
+   * dann über die `legacy`-Angabe auf das richtige Vorzeichen.
+   */
+  function parseSign(text) {
+    const s = String(text).trim().toLowerCase().replace("−", "-");
+    if (s === "") return null;
+    if (s === "1" || s === "+1" || s === "+" || s === "plus") return 1;
+    if (s === "-1" || s === "-" || s === "minus") return -1;
+    return true;
+  }
+
+  /**
+   * Spalte "<code>.m": "x", wenn die Note von Hand gesetzt wurde. Ohne sie
+   * ließe sich eine bewusst auf den Vorschlag gesetzte Note beim Laden nicht
+   * von einer Vorschlagsnote unterscheiden.
+   */
+  function manualColumn(code, label, isManual) {
+    return { code: code + ".m", header: `${code}.m ${label} manuell gesetzt`,
+      get: (p) => (isManual(p) ? "x" : ""), set: (p, v) => v.trim() && p._manual.add(code) };
+  }
+
+  /** Ganze Note als Text, leer bei null. */
+  function gradeText(value) {
+    return value === null || value === undefined ? "" : String(value);
+  }
+
+  /** Stufe als Text, leer wenn offen. */
+  function levelText(value) {
+    return value ? String(value) : "";
+  }
+
+  /** Stufe 1…4 aus Text, sonst null. */
+  function parseLevel(text) {
+    const n = Number(String(text).trim());
+    return n >= 1 && n <= 4 && Number.isInteger(n) ? n : null;
+  }
+
+  /** Setzt oder löscht (bei null/undefined) einen Schlüssel. */
+  function setKey(bucket, key, value) {
+    if (value === null || value === undefined) delete bucket[key];
+    else bucket[key] = value;
+  }
+
+  /** Feld für CSV maskieren. */
+  function quote(text) {
+    const s = String(text === null || text === undefined ? "" : text);
+    return /[;"\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+  }
+
+  /** Alle Projekte als CSV-Text (mit BOM). */
+  function exportCsv(projects) {
+    const cols = columns().filter((c) => c.get);
+    const lines = [cols.map((c) => quote(c.header)).join(SEP)];
+    for (const project of projects) {
+      const ev = PB.evaluate(project);
+      lines.push(cols.map((c) => quote(c.get(project, ev))).join(SEP));
+    }
+    return "﻿" + lines.join("\r\n") + "\r\n";
+  }
+
+  /** Zerlegt CSV-Text in Zeilen/Felder (Anführungszeichen, eingebettete Umbrüche). */
+  function parseRows(text) {
+    const src = text.replace(/^﻿/, "");
+    const firstLine = src.split(/\r?\n/, 1)[0];
+    const sep = firstLine.includes(";") ? ";" : ",";
+    const rows = [];
+    let row = [];
+    let field = "";
+    let inQuotes = false;
+    for (let i = 0; i < src.length; i += 1) {
+      const ch = src[i];
+      if (inQuotes) {
+        if (ch === '"' && src[i + 1] === '"') { field += '"'; i += 1; }
+        else if (ch === '"') inQuotes = false;
+        else field += ch;
+      } else if (ch === '"') inQuotes = true;
+      else if (ch === sep) { row.push(field); field = ""; }
+      else if (ch === "\n" || ch === "\r") {
+        if (ch === "\r" && src[i + 1] === "\n") i += 1;
+        row.push(field); rows.push(row); row = []; field = "";
+      } else field += ch;
+    }
+    if (field !== "" || row.length) { row.push(field); rows.push(row); }
+    return rows.filter((r) => r.some((cell) => cell.trim() !== ""));
+  }
+
+  /**
+   * Projekte aus CSV-Text. Eine Note gilt als manuell, wenn ihre
+   * ".m"-Spalte angekreuzt ist oder sie vom Vorschlag abweicht (z. B. in
+   * Excel geändert); sonst wird sie wieder zur Vorschlagsnote, damit
+   * Änderungen an den Anzeichen weiter wirken.
+   * @returns {{projects:Object[], unknown:string[]}} unbekannte Spaltencodes zur Info
+   */
+  function importCsv(text) {
+    const rows = parseRows(text);
+    if (!rows.length) return { projects: [], unknown: [] };
+    const byCode = new Map(columns().map((c) => [c.code, c]));
+    const header = rows[0].map((h) => h.trim().split(" ")[0]);
+    const unknown = header.filter((code) => code && !byCode.has(code));
+    const projects = rows.slice(1).map((cells) => {
+      const project = Object.assign(PB.state.blankProject(), { _manual: new Set() });
+      header.forEach((code, i) => {
+        const col = byCode.get(code);
+        if (col && col.set) col.set(project, cells[i] === undefined ? "" : cells[i]);
+      });
+      dropManualEqualToSuggestion(project);
+      return PB.state.normalize(project);
+    });
+    return { projects, unknown };
+  }
+
+  /** Entfernt geladene Noten, die nur den Vorschlag wiederholen und nicht als manuell markiert sind. */
+  function dropManualEqualToSuggestion(project) {
+    const flagged = project._manual;
+    delete project._manual;
+    const loadedCores = Object.assign({}, project.cores);
+    project.cores = {};
+    const ev = PB.evaluate(project);
+    for (const [id, grade] of Object.entries(loadedCores)) {
+      const suggestion = ev.cores[id] && ev.cores[id].suggestion;
+      if (ev.cores[id] && (flagged.has(id) || !suggestion || suggestion.grade !== grade)) project.cores[id] = grade;
+    }
+  }
+
+  PB.csv = { columns, exportCsv, importCsv, parseRows };
+})(window.PB = window.PB || {});
+
+;
+/**
+ * Geometrie des Spinnennetzes – geteilt von der SVG-Vorschau (UI) und dem
+ * PDF (report.js), damit beide exakt gleich aussehen.
+ *
+ * Achse i zeigt Bereich i; Note 1 liegt außen, Note 6 im Mittelpunkt
+ * (Anteil = (6 − Note) / 5). Erste Achse zeigt nach oben, im Uhrzeigersinn.
+ * Koordinaten in einem System mit y nach unten (SVG und PDF-Layout in mm).
+ */
+(function (PB) {
+  "use strict";
+
+  /** Notenwert → Anteil des Radius (0 = Mitte, 1 = außen); null → 0. */
+  function share(grade) {
+    return grade === null || grade === undefined ? 0 : Math.max(0, Math.min(1, (6 - grade) / 5));
+  }
+
+  /** Punkt auf Achse `i` von `n` im Abstand `r` um (cx, cy). */
+  function point(i, n, r, cx, cy) {
+    const angle = -Math.PI / 2 + (2 * Math.PI * i) / n;
+    return { x: cx + r * Math.cos(angle), y: cy + r * Math.sin(angle), angle };
+  }
+
+  /**
+   * Komplette Geometrie.
+   * @param {(number|null)[]} grades Note je Achse
+   * @returns {{axes, rings, polygon}} axes = Außenpunkte mit Winkel,
+   *   rings = Polygone für die Noten 1…5 (je {grade, points}), polygon = Werte
+   */
+  function geometry(grades, cx, cy, radius) {
+    const n = grades.length;
+    const axes = grades.map((_, i) => point(i, n, radius, cx, cy));
+    const rings = [1, 2, 3, 4, 5].map((grade) => ({
+      grade,
+      points: grades.map((_, i) => point(i, n, radius * share(grade), cx, cy)),
+    }));
+    const polygon = grades.map((g, i) => point(i, n, radius * share(g), cx, cy));
+    return { axes, rings, polygon };
+  }
+
+  PB.radar = { geometry, share };
+})(window.PB = window.PB || {});
+
+;
+/**
+ * Minimaler PDF-Schreiber (ohne Fremdbibliothek, offline).
+ *
+ * - A4 hoch, Koordinaten in mm, Ursprung oben links, y nach unten
+ *   (Umrechnung in PDF-Punkte passiert hier zentral).
+ * - Schriften: Standard-14 Helvetica / Helvetica-Bold mit WinAnsiEncoding.
+ *   Damit gehen deutsche Umlaute, ß, €, Gedankenstriche, „…“; andere
+ *   Zeichen werden über Unicode-Zerlegung entakzentuiert (ş → s), sonst "?".
+ * - Textbreiten misst ein Canvas mit Arial (metrisch identisch zu Helvetica).
+ */
+(function (PB) {
+  "use strict";
+
+  const PAGE_W = 210;
+  const PAGE_H = 297;
+  const PT = 72 / 25.4;
+  const WIN_ANSI_EXTRA = {
+    "€": 0x80, "‚": 0x82, "„": 0x84, "…": 0x85, "‘": 0x91, "’": 0x92, "“": 0x93, "”": 0x94,
+    "•": 0x95, "–": 0x96, "—": 0x97, "™": 0x99,
+    // Rechenminus (U+2212) fehlt in WinAnsi → als Halbgeviertstrich, statt "?".
+    "−": 0x96,
+  };
+
+  let measureCtx = null;
+
+  /** Breite eines Textes in mm (Canvas-Messung, Fallback ½ em je Zeichen). */
+  function textWidth(text, size, bold) {
+    if (!measureCtx) {
+      const canvas = document.createElement("canvas");
+      measureCtx = canvas.getContext && canvas.getContext("2d");
+    }
+    const sizeMm = size / PT;
+    if (!measureCtx) return text.length * 0.5 * sizeMm;
+    measureCtx.font = (bold ? "bold " : "") + "100px Arial, Helvetica, sans-serif";
+    return (measureCtx.measureText(text).width / 100) * sizeMm;
+  }
+
+  /** Zeichen → WinAnsi-Byte (als Zeichen 0…255), mit Entakzentuierung als Rückfall. */
+  function winAnsiChar(ch) {
+    const code = ch.charCodeAt(0);
+    if ((code >= 32 && code < 127) || (code >= 160 && code <= 255)) return ch;
+    if (WIN_ANSI_EXTRA[ch]) return String.fromCharCode(WIN_ANSI_EXTRA[ch]);
+    const base = ch.normalize("NFD").replace(/[̀-ͯ]/g, "");
+    return base && base !== ch && base.charCodeAt(0) < 127 ? base : "?";
+  }
+
+  /** Text als PDF-Stringliteral (WinAnsi, \ ( ) maskiert). */
+  function pdfString(text) {
+    let out = "";
+    for (const ch of String(text)) out += winAnsiChar(ch);
+    return "(" + out.replace(/\\/g, "\\\\").replace(/\(/g, "\\(").replace(/\)/g, "\\)") + ")";
+  }
+
+  /** Zahl kompakt für den Inhaltsstrom. */
+  function num(value) {
+    return (Math.round(value * 100) / 100).toString();
+  }
+
+  /** Farbe [r,g,b] (0…1) als Operanden. */
+  function rgb(color) {
+    return color.map(num).join(" ");
+  }
+
+  /** Erzeugt ein neues Dokument; siehe Methoden im zurückgegebenen Objekt. */
+  function create() {
+    const pages = [];
+    let ops = null;
+
+    /** Fügt eine Seite an; alle Zeichenbefehle gehen auf die letzte Seite. */
+    function addPage() {
+      ops = [];
+      pages.push(ops);
+    }
+
+    /** mm (y nach unten) → PDF-Punkte (y nach oben). */
+    function X(x) { return num(x * PT); }
+    function Y(y) { return num((PAGE_H - y) * PT); }
+
+    /**
+     * Text an Grundlinie y. opts: size (pt, Std. 10), bold, color, align (left|center|right).
+     */
+    function text(x, y, str, opts) {
+      const o = Object.assign({ size: 10, bold: false, color: [0, 0, 0], align: "left" }, opts);
+      let left = x;
+      if (o.align !== "left") {
+        const w = textWidth(str, o.size, o.bold);
+        left = o.align === "center" ? x - w / 2 : x - w;
+      }
+      ops.push(`BT /${o.bold ? "F2" : "F1"} ${num(o.size)} Tf ${rgb(o.color)} rg ${X(left)} ${Y(y)} Td ${pdfString(str)} Tj ET`);
+    }
+
+    /** Pfad aus Punkten; opts: fill, stroke (Farben), width (mm), close. */
+    function path(points, opts) {
+      const o = Object.assign({ fill: null, stroke: [0, 0, 0], width: 0.3, close: true }, opts);
+      const parts = points.map((p, i) => `${X(p.x)} ${Y(p.y)} ${i ? "l" : "m"}`);
+      if (o.close) parts.push("h");
+      const style = [];
+      if (o.fill) style.push(`${rgb(o.fill)} rg`);
+      if (o.stroke) style.push(`${rgb(o.stroke)} RG ${num(o.width * PT)} w`);
+      const paint = o.fill && o.stroke ? "B" : o.fill ? "f" : "S";
+      ops.push(`q ${style.join(" ")} ${parts.join(" ")} ${paint} Q`);
+    }
+
+    /** Linie von (x1,y1) nach (x2,y2). */
+    function line(x1, y1, x2, y2, opts) {
+      path([{ x: x1, y: y1 }, { x: x2, y: y2 }], Object.assign({ close: false }, opts));
+    }
+
+    /** Rechteck (oben links, Breite, Höhe). */
+    function rect(x, y, w, h, opts) {
+      path([{ x, y }, { x: x + w, y }, { x: x + w, y: y + h }, { x, y: y + h }], opts);
+    }
+
+    /** Kreis als 24-Eck (für Stufenpunkte völlig ausreichend). */
+    function circle(cx, cy, r, opts) {
+      const points = [];
+      for (let i = 0; i < 24; i += 1) {
+        const a = (2 * Math.PI * i) / 24;
+        points.push({ x: cx + r * Math.cos(a), y: cy + r * Math.sin(a) });
+      }
+      path(points, opts);
+    }
+
+    /**
+     * Bricht Text-Läufe [{t, b}] auf `maxWidth` mm um. Getrennt wird nur an
+     * normalen Leerräumen: ein geschütztes Leerzeichen (U+00A0) hält zusammen,
+     * und ein Wort bleibt auch über Laufgrenzen ganz (fettes Wort + Punkt).
+     * @returns {Array<Array<{t:string,b:boolean}>>} Zeilen aus Läufen
+     */
+    function wrapRuns(runs, maxWidth, size) {
+      const words = [];
+      for (const run of runs) {
+        run.t.split(/([ \t\r\n]+)/).forEach((piece) => {
+          if (!piece) return;
+          const space = /^[ \t\r\n]+$/.test(piece);
+          const last = words[words.length - 1];
+          if (!space && last && !last.space) last.parts.push({ t: piece, b: run.b });
+          else words.push({ space, parts: [{ t: piece, b: run.b }] });
+        });
+      }
+      const lines = [[]];
+      let width = 0;
+      for (const word of words) {
+        const w = word.parts.reduce((sum, part) => sum + textWidth(part.t, size, part.b), 0);
+        if (!word.space && width + w > maxWidth && lines[lines.length - 1].length) {
+          lines.push([]);
+          width = 0;
+        }
+        if (word.space && !lines[lines.length - 1].length) continue;
+        lines[lines.length - 1].push(...word.parts);
+        width += w;
+      }
+      return lines;
+    }
+
+    /** Zeichnet eine umgebrochene Zeile aus Läufen ab x an Grundlinie y (Standardfarbe Schwarz). */
+    function drawRunLine(x, y, lineRuns, size, color = [0, 0, 0]) {
+      let cursor = x;
+      for (const run of lineRuns) {
+        text(cursor, y, run.t, { size, bold: run.b, color });
+        cursor += textWidth(run.t, size, run.b);
+      }
+    }
+
+    /** Fertiges PDF als Uint8Array. */
+    function output() {
+      const objects = [];
+      const pageIds = [];
+      objects[1] = "<< /Type /Catalog /Pages 2 0 R >>";
+      objects[3] = "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>";
+      objects[4] = "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>";
+      pages.forEach((pageOps) => {
+        const content = pageOps.join("\n");
+        const contentId = objects.length;
+        objects[contentId] = `<< /Length ${content.length} >>\nstream\n${content}\nendstream`;
+        const pageId = objects.length;
+        objects[pageId] = `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${num(PAGE_W * PT)} ${num(PAGE_H * PT)}] ` +
+          `/Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ${contentId} 0 R >>`;
+        pageIds.push(pageId);
+      });
+      objects[2] = `<< /Type /Pages /Kids [${pageIds.map((id) => id + " 0 R").join(" ")}] /Count ${pageIds.length} >>`;
+      let out = "%PDF-1.4\n%\xE2\xE3\xCF\xD3\n";
+      const offsets = [];
+      for (let id = 1; id < objects.length; id += 1) {
+        offsets[id] = out.length;
+        out += `${id} 0 obj\n${objects[id]}\nendobj\n`;
+      }
+      const xref = out.length;
+      out += `xref\n0 ${objects.length}\n0000000000 65535 f \n`;
+      for (let id = 1; id < objects.length; id += 1) out += String(offsets[id]).padStart(10, "0") + " 00000 n \n";
+      out += `trailer\n<< /Size ${objects.length} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
+      const bytes = new Uint8Array(out.length);
+      for (let i = 0; i < out.length; i += 1) bytes[i] = out.charCodeAt(i) & 0xff;
+      return bytes;
+    }
+
+    return { addPage, text, path, line, rect, circle, wrapRuns, drawRunLine, output, width: textWidth };
+  }
+
+  PB.pdf = { create, PAGE_W, PAGE_H };
+})(window.PB = window.PB || {});
+
+;
+/**
+ * Gemeinsames Erscheinungsbild der PDFs (Einzel-Rückmeldung report.js und
+ * Gesamtübersicht overview.js): Seitenränder und Farben an einer Stelle.
+ * Farben als [r, g, b] mit Werten 0…1 (Format von pdfwriter.js).
+ */
+(function (PB) {
+  "use strict";
+
+  const MARGIN = 18;
+
+  PB.pdfStyle = {
+    MARGIN,
+    /** Unterkante des Inhalts (mm); darunter bleibt der Seitenrand frei. */
+    BOTTOM: 284,
+    CONTENT_W: PB.pdf.PAGE_W - 2 * MARGIN,
+    ACCENT: [0.15, 0.35, 0.6],
+    LIGHT: [0.84, 0.9, 0.97],
+    GRAY: [0.45, 0.45, 0.45],
+    GRID: [0.78, 0.78, 0.78],
+    TEXT_DARK: [0.2, 0.2, 0.2],
+    WHITE: [1, 1, 1],
+  };
+})(window.PB = window.PB || {});
+
+;
+/**
+ * Layout der Rückmelde-PDF für ein Projekt – immer genau EINE A4-Seite.
+ *
+ * Aufbau: Kopf (Projekt, Beteiligte, Projektnote nur als Note mit Tendenz)
+ * → Spinnennetz +
+ * Bereichstabelle → je Bereich die Kernkompetenzen mit Note und darunter
+ * kompakt ihre Stärken (Anzeichen ab Stufe 3) und darunter der optionale
+ * Freitext zur Kernkompetenz → Arbeitsprozess (nur Text) → optional die
+ * Bonus-Fußzeile am Seitenende (Sammelexport-Option, Note eine Stufe tiefer).
+ *
+ * Ein-Seiten-Garantie: Kopf und Übersicht haben feste Größe; der fließende
+ * Teil (Details + Arbeitsprozess) wird mit einem Maßstab `s` gezeichnet.
+ * `fit()` probiert s = 1, 0,96, … und nimmt den größten Maßstab, bei dem
+ * der Inhalt über BOTTOM endet – es gibt keine Seitenumbrüche.
+ */
+(function (PB) {
+  "use strict";
+
+  const G = PB.grades;
+  const { MARGIN, BOTTOM, CONTENT_W, ACCENT, LIGHT, GRAY, GRID, TEXT_DARK } = PB.pdfStyle;
+  const LINE_H = 4.6;
+  /** Breite des Projektnoten-Kastens oben rechts (mm). */
+  const BOX_W = 36;
+  /** Breite der linken Randspalte mit den Bereichsnamen im Detailteil (mm). */
+  const LABEL_W = 32;
+  /** Schriftgröße (pt) und Zeilenabstand (mm) der Arbeitsprozess-Absätze bei s = 1. */
+  const PROCESS_SIZE = 9.5;
+  const PROCESS_LINE_H = 4.3;
+  /** Maßstabsschritte für die Einpassung; MIN_SCALE reicht laut Selbsttest für den Maximalfall. */
+  const SCALE_STEP = 0.04;
+  const MIN_SCALE = 0.5;
+
+  /** Erklärung der Bonus-Variante in der Fußzeile (nur mit options.bonus). */
+  const BONUS_TEXT = "Bonuspunkt: Jede:r von euch hat einen Bonuspunkt (= eine Notenstufe besser). Ihr könnt ihn behalten "
+    + "oder, wenn alle einverstanden sind, eure Punkte zusammenlegen, sodass eine Person eine deutlich bessere Note bekommt.";
+  /** Schriftgröße (pt) und Zeilenabstand (mm) der Bonus-Fußzeile; fester Maßstab, sie wird nie verkleinert. */
+  const FOOTER_SIZE = 9;
+  const FOOTER_LINE_H = 4.2;
+
+  /** Gilt die Bonus-Variante für dieses Blatt? (Ohne Projektnote gibt es nichts zu senken.) */
+  function hasBonus(ev, options) {
+    return Boolean(options.bonus) && ev.total.grade !== null;
+  }
+
+  /**
+   * Bonus-Fußzeile am Seitenende: dünne Linie, darunter BONUS_TEXT, letzte
+   * Zeile auf BOTTOM. Liegt innerhalb der Inhaltsgrenze (nicht im Druckrand).
+   * @returns {number} Oberkante der Fußzeile (mm) = neue Grenze für den Inhalt
+   */
+  function drawBonusFooter(doc) {
+    const lines = doc.wrapRuns([{ t: BONUS_TEXT, b: false }], CONTENT_W, FOOTER_SIZE);
+    const top = BOTTOM - (lines.length - 1) * FOOTER_LINE_H - 7;
+    doc.line(MARGIN, top, MARGIN + CONTENT_W, top, { stroke: GRID, width: 0.3 });
+    lines.forEach((lineRuns, i) => doc.drawRunLine(MARGIN, top + 5 + i * FOOTER_LINE_H, lineRuns, FOOTER_SIZE, TEXT_DARK));
+    return top;
+  }
+
+  /**
+   * Kopfbereich mit Projektnote rechts. Name und Beteiligte brechen vor dem
+   * Notenkasten um (TEXT_W); ein Name über zwei Zeilen wird kleiner gesetzt.
+   * Die Projektnote erscheint nur als Note mit Tendenz ("2-"), nie als Zahl.
+   * Mit `options.bonus` steht sie eine Stufe schlechter da und der Kasten
+   * nennt "+ 1 Bonuspunkt" (Erklärung: drawBonusFooter).
+   * @param {{bonus?:boolean}} options Exportoptionen aus buildReport
+   */
+  function drawHeader(ctx, project, ev, options) {
+    const { doc } = ctx;
+    const cat = PB.catalog;
+    const textW = CONTENT_W - BOX_W - 4;
+    doc.text(MARGIN, ctx.y + 3, `${cat.subject} · Rückmeldung nach „${cat.title}“`, { size: 9, color: GRAY });
+    const nameRuns = [{ t: PB.state.displayName(project), b: true }];
+    let nameSize = 18;
+    let nameLines = doc.wrapRuns(nameRuns, textW, nameSize);
+    if (nameLines.length > 2) {
+      nameSize = 13;
+      nameLines = doc.wrapRuns(nameRuns, textW, nameSize);
+    }
+    let y = ctx.y + 12;
+    nameLines.forEach((lineRuns) => {
+      doc.drawRunLine(MARGIN, y, lineRuns, nameSize);
+      y += nameSize * 0.42;
+    });
+    y += 1.5;
+    const members = doc.wrapRuns([{ t: project.members || "–", b: false }], textW - 21, 10);
+    members.forEach((lineRuns, i) => {
+      if (i === 0) doc.text(MARGIN, y, "Beteiligte:", { size: 10, bold: true });
+      doc.drawRunLine(MARGIN + 21, y, lineRuns, 10);
+      y += LINE_H;
+    });
+    const bonus = hasBonus(ev, options);
+    const boxX = MARGIN + CONTENT_W - BOX_W;
+    doc.rect(boxX, ctx.y, BOX_W, 24, { fill: LIGHT, stroke: ACCENT, width: 0.4 });
+    doc.text(boxX + 18, ctx.y + 5.5, ev.total.complete ? "Projektnote" : "Projektnote (vorläufig)", { size: 8, color: ACCENT, align: "center" });
+    doc.text(boxX + 18, ctx.y + 16, G.formatTendency(ev.total.grade, bonus ? 1 : 0), { size: 22, bold: true, color: ACCENT, align: "center" });
+    if (bonus) doc.text(boxX + 18, ctx.y + 21.5, "+ 1 Bonuspunkt", { size: 8, color: ACCENT, align: "center" });
+    ctx.y = Math.max(y, ctx.y + 26) + 4;
+  }
+
+  /** Spinnennetz links, Bereichstabelle rechts (feste Größe). */
+  function drawOverview(ctx, ev) {
+    const { doc } = ctx;
+    const areas = PB.catalog.areas;
+    const cx = MARGIN + 42;
+    const cy = ctx.y + 31;
+    const geo = PB.radar.geometry(areas.map((a) => ev.areas[a.id].grade), cx, cy, 25);
+    geo.rings.forEach((ring) => doc.path(ring.points, { stroke: GRID, width: 0.2 }));
+    geo.axes.forEach((axis) => doc.line(cx, cy, axis.x, axis.y, { stroke: GRID, width: 0.2 }));
+    doc.path(geo.polygon, { fill: LIGHT, stroke: ACCENT, width: 0.6 });
+    geo.polygon.forEach((p) => doc.circle(p.x, p.y, 0.8, { fill: ACCENT, stroke: null }));
+    geo.rings.slice(1).forEach((ring) => doc.text(ring.points[0].x + 1, ring.points[0].y + 1, String(ring.grade), { size: 6, color: GRAY }));
+    geo.axes.forEach((axis, i) => {
+      const cos = Math.cos(axis.angle);
+      const sin = Math.sin(axis.angle);
+      const align = cos > 0.3 ? "left" : cos < -0.3 ? "right" : "center";
+      const dx = align === "left" ? 2 : align === "right" ? -2 : 0;
+      const dy = sin < -0.3 ? -2 : sin > 0.3 ? 4.5 : 1.2;
+      doc.text(axis.x + dx, axis.y + dy, areas[i].title, { size: 8, bold: true, align });
+    });
+    const tx = MARGIN + 100;
+    let ty = ctx.y + 12;
+    doc.text(tx, ty, "Bereich", { size: 9, bold: true });
+    doc.text(tx + 52, ty, "Anteil", { size: 9, bold: true, align: "right" });
+    doc.text(tx + CONTENT_W - 100, ty, "Note", { size: 9, bold: true, align: "right" });
+    doc.line(tx, ty + 1.5, MARGIN + CONTENT_W, ty + 1.5, { stroke: GRID, width: 0.3 });
+    for (const area of areas) {
+      ty += 6.5;
+      doc.text(tx, ty, area.title, { size: 10 });
+      doc.text(tx + 52, ty, area.weight + " %", { size: 10, color: GRAY, align: "right" });
+      doc.text(tx + CONTENT_W - 100, ty, G.formatMean(ev.areas[area.id].grade), { size: 10, bold: true, align: "right" });
+    }
+    ctx.y = cy + 31;
+  }
+
+  /**
+   * Stärken einer Kernkompetenz als Text-Läufe: "Stärken: A · B · C".
+   * Stärke = Anzeichen mit G.isStrength; die Fettung der Schlüsselwörter
+   * bleibt erhalten, der Schlusspunkt jedes Anzeichens entfällt.
+   * @returns {Array<{t:string,b:boolean}>|null} null, wenn es keine Stärke gibt
+   */
+  function strengthRuns(core, project) {
+    const strengths = core.indicators.filter((ind) => G.isStrength(project.ind[ind.id]));
+    if (!strengths.length) return null;
+    const runs = [{ t: "Stärken: ", b: true }];
+    strengths.forEach((ind, i) => {
+      if (i) runs.push({ t: " · ", b: false });
+      const last = ind.runs.length - 1;
+      // Nur einen einzelnen Schlusspunkt entfernen, Auslassungspunkte ("...") bleiben.
+      ind.runs.forEach((run, j) => runs.push({ t: j === last ? run.t.replace(/(?<!\.)\.\s*$/, "") : run.t, b: run.b }));
+    });
+    return runs;
+  }
+
+  /**
+   * Detailteil eines Bereichs (Maßstab ctx.s) – bewusst ohne eigene
+   * Überschrift mit Note und Anteil (stehen schon in der Übersichtstabelle):
+   * Bereichsname klein in der linken Randspalte, rechts Kernkompetenz + Note
+   * und ihre Stärken. Bereiche trennt nur eine dünne Linie.
+   */
+  function drawArea(ctx, area, project, ev) {
+    const { doc, s } = ctx;
+    const x = MARGIN + LABEL_W;
+    const width = CONTENT_W - LABEL_W;
+    area.cores.forEach((core, coreIndex) => {
+      if (coreIndex === 0) {
+        doc.line(MARGIN, ctx.y - 4 * s, MARGIN + CONTENT_W, ctx.y - 4 * s, { stroke: GRID, width: 0.2 });
+        doc.text(MARGIN, ctx.y, area.title, { size: 8.5 * s, bold: true, color: ACCENT });
+      }
+      doc.wrapRuns([{ t: core.text, b: true }], width - 16, 10 * s).forEach((lineRuns, i) => {
+        doc.drawRunLine(x, ctx.y, lineRuns, 10 * s);
+        if (i === 0) doc.text(MARGIN + CONTENT_W, ctx.y, "Note " + G.formatGrade(ev.cores[core.id].grade), { size: 10 * s, bold: true, align: "right" });
+        ctx.y += LINE_H * s;
+      });
+      const strengths = strengthRuns(core, project);
+      const note = (project.notes[core.id] || "").trim();
+      const blocks = [strengths, note ? [{ t: note, b: false }] : null].filter(Boolean);
+      blocks.forEach((runs) => doc.wrapRuns(runs, width, 9 * s).forEach((lineRuns) => {
+        doc.drawRunLine(x, ctx.y, lineRuns, 9 * s, TEXT_DARK);
+        ctx.y += 4.2 * s;
+      }));
+      ctx.y += 1.5 * s;
+    });
+    ctx.y += 3 * s;
+  }
+
+  /** Arbeitsprozess-Abschnitt (Maßstab ctx.s), rein beschreibend; entfällt ohne Angaben. */
+  function drawProcess(ctx, project) {
+    const { doc, s } = ctx;
+    const paragraphs = PB.processText.paragraphs(project);
+    if (!paragraphs.length) return;
+    ctx.y += 2 * s;
+    doc.rect(MARGIN, ctx.y - 4.5 * s, CONTENT_W, 7 * s, { fill: LIGHT, stroke: null });
+    doc.text(MARGIN + 2, ctx.y, "Arbeitsprozess", { size: 11 * s, bold: true, color: ACCENT });
+    // Hinweis rechts in derselben Zeile statt eigener Zeile (Platz).
+    doc.text(MARGIN + CONTENT_W - 2, ctx.y, PB.process.intro, { size: 8 * s, color: GRAY, align: "right" });
+    ctx.y += 6 * s;
+    for (const paragraph of paragraphs) {
+      const runs = [{ t: paragraph.title + ": ", b: true }, { t: paragraph.text, b: false }];
+      doc.wrapRuns(runs, CONTENT_W - 4, PROCESS_SIZE * s).forEach((lineRuns) => {
+        doc.drawRunLine(MARGIN + 2, ctx.y, lineRuns, PROCESS_SIZE * s);
+        ctx.y += PROCESS_LINE_H * s;
+      });
+      ctx.y += 1 * s;
+    }
+  }
+
+  /**
+   * Zeichnet die Seite mit Maßstab `s` und Exportoptionen.
+   * @returns {{doc, bottom:number, limit:number}} `bottom` = Unterkante des
+   *   Inhalts, `limit` = erlaubte Unterkante (BOTTOM, mit Bonus-Fußzeile
+   *   knapp über deren Linie)
+   */
+  function render(project, ev, s, options) {
+    const doc = PB.pdf.create();
+    doc.addPage();
+    const ctx = { doc, y: MARGIN, s };
+    drawHeader(ctx, project, ev, options);
+    drawOverview(ctx, ev);
+    ctx.y += 4;
+    PB.catalog.areas.forEach((area) => drawArea(ctx, area, project, ev));
+    drawProcess(ctx, project);
+    const limit = hasBonus(ev, options) ? drawBonusFooter(doc) - 3 : BOTTOM;
+    return { doc, bottom: ctx.y, limit };
+  }
+
+  /**
+   * Größter Maßstab (1 … MIN_SCALE), bei dem alles auf eine Seite passt.
+   * @param {object} project
+   * @param {{bonus?:boolean}} [options] siehe buildReport
+   * @returns {{doc, scale:number, bottom:number, fits:boolean}}
+   */
+  function fit(project, options = {}) {
+    const ev = PB.evaluate(project);
+    let result = null;
+    for (let s = 1; s >= MIN_SCALE - 1e-9; s -= SCALE_STEP) {
+      result = Object.assign(render(project, ev, s, options), { scale: s });
+      if (result.bottom <= result.limit) return Object.assign(result, { fits: true });
+    }
+    return Object.assign(result, { fits: false });
+  }
+
+  /**
+   * Komplette (einseitige) PDF eines Projekts als Uint8Array.
+   * @param {object} project
+   * @param {{bonus?:boolean}} [options] `bonus`: Projektnote eine Stufe
+   *   schlechter plus "+ 1 Bonuspunkt" und Erklärung (Sammelexport-Option)
+   */
+  function buildReport(project, options = {}) {
+    return fit(project, options).doc.output();
+  }
+
+  PB.report = { buildReport, fit };
+})(window.PB = window.PB || {});
+
+;
+/**
+ * Gesamtübersicht aller Projekte als EINE PDF – für die Lehrkraft, nicht für
+ * die Gruppen (nur hier steht auch die Arbeitsprozess-Note).
+ *
+ * Aufbau (Projekte überall in derselben Reihenfolge wie in der Liste):
+ *  1. Gesamtbewertung: je Projekt die Bereichsnoten (Feld umso kräftiger
+ *     hinterlegt, je besser), Projektnote als Balken mit Tendenz,
+ *     Arbeitsprozess-Note.
+ *  2. Je Kernkompetenz eine Vergleichsmatrix: Notenbalken (Länge wie im
+ *     Spinnennetz, PB.radar.share: Note 1 voll, 6 leer), Stufe je Anzeichen
+ *     (Stärken farbig gefüllt, G.isStrength) und Freitext. Die Anzeichen
+ *     stehen als Legende A1, A2, … darüber.
+ *  3. Matrix Arbeitsprozess: Note, Stufe je Dimension, markierte + / −.
+ * Ein Block beginnt auf einer neuen Seite, wenn er nicht mehr passt; ist er
+ * länger als eine Seite, wird zeilenweise umbrochen (Kopfzeile wiederholt).
+ * Grau = vorläufig (noch nicht vollständig bewertet).
+ */
+(function (PB) {
+  "use strict";
+
+  const G = PB.grades;
+  const { displayName } = PB.state;
+  const { MARGIN, BOTTOM, CONTENT_W, ACCENT, GRAY, GRID, TEXT_DARK, WHITE } = PB.pdfStyle;
+  const NAME_W = 44;
+  const BAR_COL_W = 26;
+  const BAR_LEN = 14;
+  const CELL_W = 8.5;
+  const AREA_COL_W = 13;
+  const ROW_H = 4.9;
+  /** Kleine Schrift (pt) für Legenden, Kopfzeilen, Freitext; Zeilenabstand in mm. */
+  const SMALL = 7.5;
+  const SMALL_LINE = 3.0;
+  const TRACK = [0.92, 0.92, 0.92];
+  const ZEBRA = [0.965, 0.972, 0.985];
+  /** Hinterlegung der Bereichsnoten: von Weiß (Note 6) bis zu dieser Farbe (Note 1). */
+  const HEAT = [0.55, 0.7, 0.88];
+
+  /** Lineare Mischung zweier Farben. */
+  function mix(a, b, t) {
+    return a.map((v, i) => v + (b[i] - v) * t);
+  }
+
+  /** Text auf `width` mm kürzen (mit …). */
+  function clip(doc, text, width, size, bold) {
+    if (doc.width(text, size, bold) <= width) return text;
+    let s = text;
+    while (s.length > 1 && doc.width(s + "…", size, bold) > width) s = s.slice(0, -1);
+    return s + "…";
+  }
+
+  /** Neue Seite mit Fußzeile (Titel links, Seitenzahl rechts). */
+  function newPage(ctx) {
+    ctx.doc.addPage();
+    ctx.page += 1;
+    ctx.doc.text(MARGIN, 291, ctx.footer, { size: 7, color: GRAY });
+    ctx.doc.text(MARGIN + CONTENT_W, 291, `Seite ${ctx.page}`, { size: 7, color: GRAY, align: "right" });
+    ctx.y = MARGIN;
+  }
+
+  /** Neue Seite, wenn `height` mm nicht mehr passen. */
+  function ensure(ctx, height) {
+    if (ctx.y + height > BOTTOM) newPage(ctx);
+  }
+
+  /** Notenbalken mit Beschriftung an Grundlinie `base`; null → „–“. */
+  function gradeBar(doc, x, base, grade, label, muted) {
+    if (grade === null || grade === undefined) return doc.text(x, base, "–", { size: 9, color: GRAY });
+    doc.rect(x, base - 2.7, BAR_LEN, 3, { fill: TRACK, stroke: null });
+    const length = BAR_LEN * PB.radar.share(grade);
+    if (length > 0.05) doc.rect(x, base - 2.7, length, 3, { fill: muted ? GRID : ACCENT, stroke: null });
+    doc.text(x + BAR_LEN + 1.8, base, label, { size: 8.5, bold: true, color: muted ? GRAY : [0, 0, 0] });
+  }
+
+  /** Stufenzelle: Stärke gefüllt (weiße Ziffer), sonst nur Rahmen; leer → „·“. */
+  function levelCell(doc, cx, base, level) {
+    if (!level) return doc.text(cx, base, "·", { size: 9, color: GRAY, align: "center" });
+    const strong = G.isStrength(level);
+    doc.rect(cx - 2.4, base - 2.8, 4.8, 3.6, strong ? { fill: ACCENT, stroke: null } : { fill: null, stroke: GRID, width: 0.25 });
+    doc.text(cx, base, String(level), { size: 7.5, bold: strong, color: strong ? WHITE : GRAY, align: "center" });
+  }
+
+  /** Geschütztes Leerzeichen: hält Kürzel und erstes Wort bzw. Zahl und % zusammen. */
+  const NBSP = " ";
+
+  /** Legende „A1 Text   A2 Text …“ als Text-Läufe (Kürzel fett, nie allein am Zeilenende). */
+  function legendRuns(items) {
+    return items.flatMap((item, i) => [...(i ? [{ t: "    ", b: false }] : []), { t: item.code + NBSP, b: true }, { t: item.text, b: false }]);
+  }
+
+  /** Kopfzeile einer Tabelle (kleine graue Spaltentitel + Linie). */
+  function headRow(ctx, cells) {
+    ctx.y += 3;
+    cells.forEach(([x, label, align]) => ctx.doc.text(x, ctx.y, label, { size: SMALL, color: GRAY, align: align || "left" }));
+    ctx.doc.line(MARGIN, ctx.y + 1.2, MARGIN + CONTENT_W, ctx.y + 1.2, { stroke: GRID, width: 0.25 });
+    ctx.y += 1.4;
+  }
+
+  /** Zeilen zeichnen; `draw(row, top, base)` füllt eine Zeile, `head()` wiederholt die Kopfzeile nach Umbruch. */
+  function drawRows(ctx, rows, head, draw) {
+    rows.forEach((row, i) => {
+      if (ctx.y + row.height > BOTTOM) { newPage(ctx); head(); }
+      const top = ctx.y;
+      if (i % 2) ctx.doc.rect(MARGIN, top, CONTENT_W, row.height, { fill: ZEBRA, stroke: null });
+      draw(row, top, top + 3.6);
+      ctx.y = top + row.height;
+    });
+  }
+
+  /**
+   * Vergleichsmatrix.
+   * @param {{title, legend, cols:string[], textHead:string,
+   *   rows:{name, grade, label, muted, cells:(number|null)[], text:string}[]}} spec
+   */
+  function drawMatrix(ctx, spec) {
+    const { doc } = ctx;
+    const cellsX = MARGIN + NAME_W + BAR_COL_W;
+    const textX = cellsX + spec.cols.length * CELL_W + 2;
+    // 1 mm Reserve: Canvas-Messung (Arial) und PDF-Helvetica weichen minimal ab.
+    const textW = MARGIN + CONTENT_W - textX - 1;
+    const titleLines = doc.wrapRuns(spec.title, CONTENT_W, 10);
+    const legendLines = doc.wrapRuns(spec.legend, CONTENT_W, SMALL);
+    const rows = spec.rows.map((row) => {
+      const lines = row.text ? doc.wrapRuns([{ t: row.text, b: false }], textW, SMALL) : [];
+      return Object.assign({ lines, height: Math.max(ROW_H, lines.length * SMALL_LINE + 1.9) }, row);
+    });
+    const height = 8 + titleLines.length * 4.6 + legendLines.length * SMALL_LINE + rows.reduce((s, r) => s + r.height, 0);
+    ensure(ctx, Math.min(height, BOTTOM - MARGIN));
+    ctx.y += 4;
+    titleLines.forEach((line) => { doc.drawRunLine(MARGIN, ctx.y, line, 10); ctx.y += 4.6; });
+    legendLines.forEach((line) => { doc.drawRunLine(MARGIN, ctx.y - 0.8, line, SMALL, TEXT_DARK); ctx.y += SMALL_LINE; });
+    const head = () => headRow(ctx, [[MARGIN + 1, "Projekt"], [MARGIN + NAME_W, "Note"],
+      ...spec.cols.map((c, i) => [cellsX + i * CELL_W + CELL_W / 2, c, "center"]), [textX, spec.textHead]]);
+    head();
+    drawRows(ctx, rows, head, (row, top, base) => {
+      doc.text(MARGIN + 1, base, clip(doc, row.name, NAME_W - 3, 8.5, false), { size: 8.5 });
+      gradeBar(doc, MARGIN + NAME_W, base, row.grade, row.label, row.muted);
+      row.cells.forEach((level, j) => levelCell(doc, cellsX + j * CELL_W + CELL_W / 2, base, level));
+      row.lines.forEach((line, k) => doc.drawRunLine(textX, base - 0.3 + k * SMALL_LINE, line, SMALL, TEXT_DARK));
+    });
+    ctx.y += 3;
+  }
+
+  /** Tabelle Gesamtbewertung (Bereiche, Projektnote, Arbeitsprozess-Note). */
+  function drawTotals(ctx, projects, evs) {
+    const { doc } = ctx;
+    const areas = PB.catalog.areas;
+    const areaX = MARGIN + NAME_W;
+    const totalX = areaX + areas.length * AREA_COL_W + 3;
+    const apX = MARGIN + CONTENT_W - 1;
+    const legend = doc.wrapRuns(legendRuns(areas.map((a, i) => ({ code: "B" + (i + 1), text: `${a.title} (${a.weight}${NBSP}%)` }))), CONTENT_W, SMALL);
+    legend.forEach((line) => { doc.drawRunLine(MARGIN, ctx.y, line, SMALL, TEXT_DARK); ctx.y += SMALL_LINE; });
+    const head = () => headRow(ctx, [[MARGIN + 1, "Projekt / Beteiligte"],
+      ...areas.map((a, i) => [areaX + i * AREA_COL_W + AREA_COL_W / 2, "B" + (i + 1), "center"]),
+      [totalX, "Projektnote"], [apX, "Arbeitsprozess", "right"]]);
+    head();
+    const rows = projects.map((p, i) => ({ p, ev: evs[i], height: 8 }));
+    drawRows(ctx, rows, head, ({ p, ev }, top, base) => {
+      doc.text(MARGIN + 1, base, clip(doc, displayName(p), NAME_W - 3, 8.5, true), { size: 8.5, bold: true });
+      doc.text(MARGIN + 1, base + 3.2, clip(doc, p.members || "", NAME_W - 3, 6.5, false), { size: 6.5, color: GRAY });
+      areas.forEach((area, j) => {
+        const grade = ev.areas[area.id].grade;
+        const x = areaX + j * AREA_COL_W;
+        if (grade !== null) doc.rect(x + 0.6, top + 0.8, AREA_COL_W - 1.2, 6.8, { fill: mix(WHITE, HEAT, PB.radar.share(grade)), stroke: null });
+        doc.text(x + AREA_COL_W / 2, base + 1.4, G.formatMean(grade), { size: 8.5, bold: true, align: "center" });
+      });
+      const total = ev.total.grade;
+      gradeBar(doc, totalX, base + 1.4, total, total === null ? "–" : `${G.formatTendency(total)} (${G.formatDecimal(total)})`, !ev.total.complete);
+      const ap = ev.process.grade;
+      doc.text(apX, base + 1.4, ap === null ? "–" : G.formatDecimal(ap), { size: 8.5, bold: true, color: ev.process.complete ? [0, 0, 0] : GRAY, align: "right" });
+    });
+    ctx.y += 3;
+    const note = "Grau = vorläufig (noch nicht alles bewertet) · Balken: Note 1 voll, Note 6 leer · " +
+      "gefüllte Stufe = Stärke (ab „großteils erfüllt“) · Arbeitsprozess = eigene Note, nicht Teil der Projektnote";
+    doc.wrapRuns([{ t: note, b: false }], CONTENT_W, 6.5).forEach((line) => {
+      doc.drawRunLine(MARGIN, ctx.y, line, 6.5, GRAY);
+      ctx.y += 2.8;
+    });
+    ctx.y += 1;
+  }
+
+  /** Matrix-Daten einer Kernkompetenz. */
+  function coreSpec(area, core, projects, evs) {
+    return {
+      title: [{ t: area.title + " · ", b: false }, { t: core.text, b: true }],
+      legend: legendRuns(core.indicators.map((ind, i) => ({ code: "A" + (i + 1), text: ind.text }))),
+      cols: core.indicators.map((_, i) => "A" + (i + 1)),
+      textHead: "Freitext",
+      rows: projects.map((p, i) => {
+        const grade = evs[i].cores[core.id].grade;
+        return { name: displayName(p), grade, label: G.formatGrade(grade), muted: false,
+          cells: core.indicators.map((ind) => p.ind[ind.id] || null), text: (p.notes[core.id] || "").trim() };
+      }),
+    };
+  }
+
+  /** Matrix-Daten des Arbeitsprozesses (Stufen je Dimension, markierte + / −). */
+  function processSpec(projects, evs) {
+    const dims = PB.process.dimensions;
+    return {
+      title: [{ t: "Arbeitsprozess · ", b: false }, { t: "eigene Note, nicht Teil der Projektnote", b: true }],
+      legend: legendRuns(dims.map((d, i) => ({ code: "D" + (i + 1), text: d.title }))),
+      cols: dims.map((_, i) => "D" + (i + 1)),
+      textHead: "Beobachtungen",
+      rows: projects.map((p, i) => {
+        const { grade, complete } = evs[i].process;
+        const marks = dims.flatMap((d) => d.observations.map((o) => [p.obs[d.id + "." + o.id], o.label]))
+          .filter(([sign]) => sign).sort((a, b) => b[0] - a[0]).map(([sign, label]) => (sign > 0 ? "+ " : "− ") + label);
+        return { name: displayName(p), grade, label: grade === null ? "–" : G.formatDecimal(grade), muted: !complete,
+          cells: dims.map((d) => p.proc[d.id] || null), text: marks.join(", ") };
+      }),
+    };
+  }
+
+  /** Komplette Übersichts-PDF aller Projekte als Uint8Array. */
+  function buildOverview(projects) {
+    const doc = PB.pdf.create();
+    const evs = projects.map((p) => PB.evaluate(p));
+    const cat = PB.catalog;
+    const ctx = { doc, y: MARGIN, page: 0, footer: `${cat.subject} · Gesamtübersicht „${cat.title}“` };
+    newPage(ctx);
+    doc.text(MARGIN, ctx.y + 3, `${cat.subject} · ${projects.length} Projekte · nur für die Lehrkraft`, { size: 9, color: GRAY });
+    doc.text(MARGIN, ctx.y + 11, `Gesamtübersicht „${cat.title}“`, { size: 16, bold: true });
+    ctx.y += 17;
+    drawTotals(ctx, projects, evs);
+    cat.areas.forEach((area) => area.cores.forEach((core) => drawMatrix(ctx, coreSpec(area, core, projects, evs))));
+    drawMatrix(ctx, processSpec(projects, evs));
+    return doc.output();
+  }
+
+  PB.overview = { buildOverview };
+})(window.PB = window.PB || {});
+
+;
+/**
+ * Minimaler ZIP-Schreiber ("stored", keine Kompression) für die PDF-Sammlung.
+ *
+ * Dateinamen werden als UTF-8 gespeichert (Flag Bit 11), damit Umlaute in
+ * Projektnamen im Windows-Explorer korrekt erscheinen.
+ */
+(function (PB) {
+  "use strict";
+
+  const CRC_TABLE = (() => {
+    const table = new Uint32Array(256);
+    for (let n = 0; n < 256; n += 1) {
+      let c = n;
+      for (let k = 0; k < 8; k += 1) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1;
+      table[n] = c >>> 0;
+    }
+    return table;
+  })();
+
+  /** CRC-32 eines Byte-Arrays. */
+  function crc32(bytes) {
+    let crc = 0xffffffff;
+    for (let i = 0; i < bytes.length; i += 1) crc = CRC_TABLE[(crc ^ bytes[i]) & 0xff] ^ (crc >>> 8);
+    return (crc ^ 0xffffffff) >>> 0;
+  }
+
+  /** Aktuelle Zeit im DOS-Format {time, date}. */
+  function dosDateTime(now) {
+    return {
+      time: (now.getHours() << 11) | (now.getMinutes() << 5) | Math.floor(now.getSeconds() / 2),
+      date: ((now.getFullYear() - 1980) << 9) | ((now.getMonth() + 1) << 5) | now.getDate(),
+    };
+  }
+
+  /** Kleiner Little-Endian-Schreiber auf einem wachsenden Array. */
+  function writer() {
+    const parts = [];
+    let length = 0;
+    return {
+      u16(v) { parts.push(new Uint8Array([v & 0xff, (v >>> 8) & 0xff])); length += 2; },
+      u32(v) { parts.push(new Uint8Array([v & 0xff, (v >>> 8) & 0xff, (v >>> 16) & 0xff, (v >>> 24) & 0xff])); length += 4; },
+      bytes(b) { parts.push(b); length += b.length; },
+      get length() { return length; },
+      parts,
+    };
+  }
+
+  /**
+   * Baut ein ZIP.
+   * @param {{name:string, data:Uint8Array}[]} files
+   * @returns {Uint8Array}
+   */
+  function makeZip(files) {
+    const out = writer();
+    const central = writer();
+    const { time, date } = dosDateTime(new Date());
+    const encoder = new TextEncoder();
+    for (const file of files) {
+      const name = encoder.encode(file.name);
+      const crc = crc32(file.data);
+      const offset = out.length;
+      out.u32(0x04034b50); out.u16(20); out.u16(0x0800); out.u16(0); out.u16(time); out.u16(date);
+      out.u32(crc); out.u32(file.data.length); out.u32(file.data.length); out.u16(name.length); out.u16(0);
+      out.bytes(name); out.bytes(file.data);
+      central.u32(0x02014b50); central.u16(20); central.u16(20); central.u16(0x0800); central.u16(0);
+      central.u16(time); central.u16(date); central.u32(crc); central.u32(file.data.length); central.u32(file.data.length);
+      central.u16(name.length); central.u16(0); central.u16(0); central.u16(0); central.u16(0); central.u32(0);
+      central.u32(offset); central.bytes(name);
+    }
+    const centralOffset = out.length;
+    central.parts.forEach((part) => out.bytes(part));
+    out.u32(0x06054b50); out.u16(0); out.u16(0); out.u16(files.length); out.u16(files.length);
+    out.u32(central.length); out.u32(centralOffset); out.u16(0);
+    const result = new Uint8Array(out.length);
+    let pos = 0;
+    out.parts.forEach((part) => { result.set(part, pos); pos += part.length; });
+    return result;
+  }
+
+  /** Sicherer, eindeutiger Dateiname aus einem Projektnamen. */
+  function safeName(name, used) {
+    const base = (String(name || "").replace(/[\\/:*?"<>|\u0000-\u001f]+/g, " ").replace(/\s+/g, " ").trim() || "Projekt").slice(0, 80);
+    let candidate = base;
+    for (let i = 2; used.has(candidate.toLowerCase()); i += 1) candidate = `${base} (${i})`;
+    used.add(candidate.toLowerCase());
+    return candidate;
+  }
+
+  PB.zip = { makeZip, crc32, safeName };
+})(window.PB = window.PB || {});
+
+;
+/**
+ * Baut den Bewertungsbogen einmalig aus Katalog + Arbeitsprozess-Daten und
+ * aktualisiert danach nur noch Werte (refresh), z. B. beim Projektwechsel.
+ *
+ * Jede bedienbare Stelle ist ein "Stop" (Klasse `stop`) mit
+ *   data-kind: text | note | ind | core | proc | obs
+ *   data-key:  Katalog-/Daten-ID (bei text: "name" oder "members")
+ * Die DOM-Reihenfolge der Stops ist die Reihenfolge für ↑/↓: erst die
+ * Anzeichen, dann die Note der Kernkompetenz, dann ihr Freitext (note).
+ */
+(function (PB) {
+  "use strict";
+
+  const G = PB.grades;
+
+  /** Stop-Art → Feld im Projekt (die eine Zuordnung, auch für ui_keys). */
+  const BUCKET = { text: null, note: "notes", ind: "ind", core: "cores", proc: "proc", obs: "obs" };
+  /** Stop-Arten, die Eingabefelder sind (Tasten gehen an den Text). */
+  const TEXT_KINDS = new Set(["text", "note"]);
+  /** Chips einer Beobachtung: − links, + rechts (passend zu ← / →); `sentence` = Feld in arbeitsprozess.json. */
+  const SIGN_CHIPS = [{ value: -1, text: "−", sentence: "minus" }, { value: 1, text: "+", sentence: "plus" }];
+
+  /** Kleiner DOM-Helfer: el("div.row.stop", {data-kind: …}, kinder…). */
+  function el(spec, attrs, ...children) {
+    const [tag, ...classes] = spec.split(".");
+    const node = document.createElement(tag);
+    if (classes.length) node.className = classes.join(" ");
+    Object.entries(attrs || {}).forEach(([k, v]) => node.setAttribute(k, v));
+    children.flat().forEach((c) => node.append(c instanceof Node ? c : document.createTextNode(c)));
+    return node;
+  }
+
+  /** Text-Läufe [{t,b}] als Knoten (fett als <b>). */
+  function runsNodes(runs) {
+    return runs.map((run) => (run.b ? el("b", {}, run.t) : document.createTextNode(run.t)));
+  }
+
+  /** Bedienbare Zeile: Aussage links, Chips rechts (Wert in data-value). */
+  function chipRow(kind, key, label, extraClass, chips) {
+    return el(`div.row.stop.${extraClass}`, { tabindex: "0", "data-kind": kind, "data-key": key },
+      el("span.statement", {}, label), el("span.chips", {}, chips));
+  }
+
+  /** Stufenzeile (Anzeichen oder Arbeitsprozess-Dimension) mit Chips 1–4. */
+  function levelRow(kind, key, label, extraClass) {
+    return chipRow(kind, key, label, extraClass, G.LEVELS.map((lv) =>
+      el("span.chip", { "data-value": lv.value, title: lv.label }, el("span.num", {}, String(lv.value)), lv.short)));
+  }
+
+  /** Beobachtungszeile mit − / +; jeder Chip zeigt als Tooltip den Satz, den er in den Text bringt. */
+  function observationRow(dim, obs) {
+    const chips = SIGN_CHIPS.map((c) => el("span.chip.sign", { "data-value": c.value, title: obs[c.sentence] }, c.text));
+    return chipRow("obs", dim.id + "." + obs.id, obs.label, "observation", chips);
+  }
+
+  /** Freitext zu einer Kernkompetenz (erscheint im PDF unter den Stärken). */
+  function noteInput(core) {
+    return el("input.stop.core-note", { type: "text", "data-kind": "note", "data-key": core.id, autocomplete: "off",
+      placeholder: "Freitext (optional) – steht im PDF unter den Stärken" });
+  }
+
+  /** Notenzeile mit Chips 1–6, Anzeige und Vorschlag. */
+  function gradeRow(kind, key, label) {
+    const chips = G.GRADE_STEPS.map((g) => el("span.chip", { "data-value": g }, String(g)));
+    return el("div.row.grade.stop", { tabindex: "0", "data-kind": kind, "data-key": key },
+      el("span.label.statement", {}, label), el("span.suggestion"), el("span.grade-value"), el("span.chips", {}, chips));
+  }
+
+  /** Karte mit Projektname und Beteiligten. */
+  function projectCard() {
+    const input = (key, placeholder) => el("input.stop", { type: "text", "data-kind": "text", "data-key": key, placeholder, autocomplete: "off" });
+    return el("section.card", {}, el("h2", {}, "Projekt"),
+      el("div.fields", {}, el("label", {}, "Projektname"), input("name", "z. B. Space Escape"),
+        el("label", {}, "Beteiligte"), input("members", "Namen, durch Komma getrennt")));
+  }
+
+  /** Karte eines Bewertungsbereichs. */
+  function areaCard(area, index) {
+    const head = el("h2", {}, `${index + 1}. ${area.title}`,
+      el("span.area-meta", {}, `${area.weight} %`, el("span.area-grade", { "data-area": area.id })));
+    const cores = area.cores.map((core) => el("div.core", {},
+      el("div.core-title", {}, core.text),
+      core.indicators.map((ind) => levelRow("ind", ind.id, runsNodes(ind.runs), "indicator")),
+      gradeRow("core", core.id, area.cores.length > 1 ? "Note dieser Kernkompetenz" : "Note"),
+      noteInput(core)));
+    return el("section.card", {}, head, area.note ? el("p.note", {}, area.note) : "", cores);
+  }
+
+  /** Arbeitsprozess-Note als Text („2,3“, ggf. vorläufig) – Browser und Seitenleiste. */
+  function processGradeText(result) {
+    if (result.grade === null) return "–";
+    return G.formatDecimal(result.grade) + (result.complete ? "" : " (vorläufig)");
+  }
+
+  /** Karte Arbeitsprozess: Stufen, ±-Beobachtungen, Textvorschau; eigene Note (nicht in Einzel-PDFs). */
+  function processCard() {
+    const dims = PB.process.dimensions.map((dim) => el("div.dim", {},
+      levelRow("proc", dim.id, dim.title, "dimension"),
+      el("div.level-hint", { "data-hint": dim.id }),
+      el("div.obs", {}, dim.observations.map((obs) => observationRow(dim, obs)))));
+    const meta = el("span.area-meta", { title: "Nicht Teil der Projektnote; steht nur in der Übersichts-PDF, nicht in den PDFs für die Gruppen" },
+      "eigene Note, nicht in den Gruppen-PDFs", el("span.area-grade", { id: "process-grade" }));
+    return el("section.card", {}, el("h2", {}, "Arbeitsprozess", meta),
+      dims, el("div.preview", { id: "process-preview" }));
+  }
+
+  /** Baut den ganzen Bogen in <main id="form">. */
+  function build() {
+    const form = document.getElementById("form");
+    form.replaceChildren(projectCard(), ...PB.catalog.areas.map(areaCard), processCard());
+  }
+
+  /** Alle Stops in Navigationsreihenfolge. */
+  function stops() {
+    return Array.from(document.querySelectorAll("#form .stop"));
+  }
+
+  /** Aktueller Wert eines Stops aus dem aktuellen Projekt. */
+  function valueOf(stop) {
+    const project = PB.state.current();
+    const { kind, key } = stop.dataset;
+    return kind === "text" ? project[key] : project[BUCKET[kind]][key];
+  }
+
+  /** Setzt die Chip-Markierung einer Zeile. */
+  function markChips(stop, onValue, suggestedValue) {
+    stop.querySelectorAll(".chip").forEach((chip) => {
+      const v = Number(chip.dataset.value);
+      chip.classList.toggle("on", v === onValue);
+      chip.classList.toggle("suggested", onValue == null && v === suggestedValue);
+    });
+  }
+
+  /** Text des Vorschlags für eine Notenzeile. */
+  function suggestionText(result) {
+    if (!result.suggestion) return "noch nichts bewertet";
+    const avg = G.formatDecimal(5 - result.suggestion.raw);
+    return `Vorschlag ${result.suggestion.grade} (Ø ${avg} aus ${result.suggestion.used})${result.manual ? " · ⌫ zurück" : ""}`;
+  }
+
+  /** Aktualisiert eine Notenzeile aus einem Ergebnis {grade, manual, suggestion}. */
+  function refreshGrade(stop, result) {
+    const value = stop.querySelector(".grade-value");
+    value.textContent = G.formatGrade(result.grade);
+    value.classList.toggle("is-suggestion", !result.manual);
+    stop.querySelector(".suggestion").textContent = suggestionText(result);
+    markChips(stop, result.manual ? result.grade : null, result.suggestion ? result.suggestion.grade : null);
+  }
+
+  /** Überträgt alle Werte des aktuellen Projekts in den Bogen. */
+  function refresh() {
+    const project = PB.state.current();
+    const ev = PB.evaluate(project);
+    for (const stop of stops()) {
+      const { kind, key } = stop.dataset;
+      if (TEXT_KINDS.has(kind)) {
+        const value = valueOf(stop) || "";
+        if (stop.value !== value) stop.value = value;
+      } else if (kind === "ind" || kind === "proc" || kind === "obs") {
+        markChips(stop, valueOf(stop) || null, null);
+      } else if (kind === "core") {
+        refreshGrade(stop, ev.cores[key]);
+      }
+    }
+    document.querySelectorAll("[data-area]").forEach((node) => {
+      node.textContent = "Note " + G.formatMean(ev.areas[node.dataset.area].grade);
+    });
+    PB.process.dimensions.forEach((dim) => {
+      const level = project.proc[dim.id];
+      document.querySelector(`[data-hint="${dim.id}"]`).textContent = level ? dim.levels[level - 1] : "";
+    });
+    document.getElementById("process-preview").textContent = PB.processText.fullText(project);
+    document.getElementById("process-grade").textContent = "Note " + processGradeText(ev.process);
+    PB.sidebar.render(ev);
+  }
+
+  PB.ui = { BUCKET, TEXT_KINDS, el, build, stops, valueOf, refresh, processGradeText };
+})(window.PB = window.PB || {});
+
+;
+/**
+ * Seitenleiste: Projektliste (Listbox) und Übersicht des aktuellen Projekts
+ * (Spinnennetz als SVG mit derselben Geometrie wie im PDF, Bereichsnoten,
+ * Gesamtnote mit Tendenz). Die Spalte lässt sich ausblenden (☰ / Alt+L);
+ * dann zeigt die Kopfzeile das aktuelle Projekt kompakt an.
+ */
+(function (PB) {
+  "use strict";
+
+  const G = PB.grades;
+  const SVG_NS = "http://www.w3.org/2000/svg";
+
+  /** SVG-Element mit Attributen. */
+  function svg(tag, attrs) {
+    const node = document.createElementNS(SVG_NS, tag);
+    Object.entries(attrs).forEach(([k, v]) => node.setAttribute(k, v));
+    return node;
+  }
+
+  /** Punktliste → SVG-points-Attribut. */
+  function pts(points) {
+    return points.map((p) => p.x.toFixed(1) + "," + p.y.toFixed(1)).join(" ");
+  }
+
+  /** Spinnennetz der Bereichsnoten als SVG. */
+  function radarSvg(ev) {
+    const areas = PB.catalog.areas;
+    // Radius klein genug, dass lange Achsenbeschriftungen (Programmierung) in 260 px passen.
+    const geo = PB.radar.geometry(areas.map((a) => ev.areas[a.id].grade), 130, 92, 52);
+    const root = svg("svg", { width: 260, height: 190, viewBox: "0 0 260 190", role: "img", "aria-label": "Spinnennetz" });
+    geo.rings.forEach((ring) => root.append(svg("polygon", { points: pts(ring.points), fill: "none", stroke: "#d0d6df" })));
+    geo.axes.forEach((a) => root.append(svg("line", { x1: 130, y1: 92, x2: a.x, y2: a.y, stroke: "#d0d6df" })));
+    root.append(svg("polygon", { points: pts(geo.polygon), fill: "rgba(38,89,154,.22)", stroke: "#26599a", "stroke-width": 2 }));
+    geo.axes.forEach((a, i) => {
+      const cos = Math.cos(a.angle);
+      const anchor = cos > 0.3 ? "start" : cos < -0.3 ? "end" : "middle";
+      const label = svg("text", {
+        x: a.x + (anchor === "start" ? 4 : anchor === "end" ? -4 : 0),
+        y: a.y + (Math.sin(a.angle) < -0.3 ? -4 : Math.sin(a.angle) > 0.3 ? 12 : 4),
+        "text-anchor": anchor, "font-size": 10, fill: "#1d2430",
+      });
+      label.textContent = areas[i].title;
+      root.append(label);
+    });
+    return root;
+  }
+
+  /** Übersichtskasten des aktuellen Projekts. */
+  function renderSummary(ev) {
+    const el = PB.ui.el;
+    const rows = PB.catalog.areas.map((area) =>
+      el("tr", {}, el("td", {}, `${area.title} (${area.weight} %)`), el("td", {}, G.formatMean(ev.areas[area.id].grade))));
+    const total = ev.total.grade === null ? "–" : `${G.formatTendency(ev.total.grade)} (${G.formatDecimal(ev.total.grade)})`;
+    rows.push(el("tr.total", {}, el("td", {}, ev.total.complete ? "Projektnote" : "Projektnote (vorläufig)"), el("td", {}, total)));
+    rows.push(el("tr.process", { title: "Eigene Note, nicht Teil der Projektnote" },
+      el("td", {}, "Arbeitsprozess (eigene Note)"), el("td", {}, PB.ui.processGradeText(ev.process))));
+    document.getElementById("summary").replaceChildren(radarSvg(ev), el("table", {}, el("tbody", {}, rows)));
+  }
+
+  /** Projektliste neu zeichnen (aktuelles Projekt markiert). */
+  function renderList() {
+    const el = PB.ui.el;
+    const { projects, current } = PB.state.state;
+    const items = projects.map((project, index) => {
+      const ev = PB.evaluate(project);
+      const grade = ev.total.grade === null ? "–" : G.formatTendency(ev.total.grade);
+      const li = el(index === current ? "li.active" : "li", { role: "option", "aria-selected": String(index === current), "data-index": index },
+        el("span", {}, el("div.p-name", {}, PB.state.displayName(project)), el("div.p-members", {}, project.members || "")),
+        el("span.p-grade", {}, grade, el("span.p-progress", {}, `${ev.progress.done}/${ev.progress.all}`)));
+      li.addEventListener("click", () => PB.state.select(index));
+      return li;
+    });
+    const list = document.getElementById("project-list");
+    list.replaceChildren(...items);
+    const active = list.querySelector("li.active");
+    if (active) active.scrollIntoView({ block: "nearest" });
+  }
+
+  /** Kurzanzeige oben (nur bei ausgeblendeter Spalte sichtbar): Name · Note · Position. */
+  function renderCurrent(ev) {
+    const { projects, current } = PB.state.state;
+    const name = PB.state.displayName(projects[current]);
+    const grade = ev.total.grade === null ? "–" : G.formatTendency(ev.total.grade);
+    document.getElementById("current-project").textContent = `${name} · ${grade} · ${current + 1}/${projects.length}`;
+  }
+
+  /** Seitenleiste komplett aktualisieren. */
+  function render(ev) {
+    renderList();
+    renderSummary(ev);
+    renderCurrent(ev);
+  }
+
+  const HIDDEN_KEY = "projektbewertung:sidebar-hidden";
+  /** Fensterbreite, unter der die Spalte beim allerersten Öffnen eingeklappt startet. */
+  const NARROW_PX = 1100;
+
+  /** Ist die Spalte gerade ausgeblendet? */
+  function isHidden() {
+    return document.body.classList.contains("sidebar-hidden");
+  }
+
+  /**
+   * Spalte ein-/ausblenden und die Wahl merken (nur Komfort, daher abgesichert).
+   * @param {boolean} [show] true = zeigen, false = verbergen, leer = umschalten
+   */
+  function toggle(show) {
+    const hide = show === undefined ? !isHidden() : !show;
+    document.body.classList.toggle("sidebar-hidden", hide);
+    document.getElementById("btn-sidebar").setAttribute("aria-expanded", String(!hide));
+    PB.state.writePref(HIDDEN_KEY, hide ? "1" : "0");
+  }
+
+  /** Startzustand: gespeicherte Wahl, sonst eingeklappt bei schmalem Fenster. */
+  function initToggle() {
+    const saved = PB.state.readPref(HIDDEN_KEY, null);
+    const hide = saved === null ? window.innerWidth < NARROW_PX : saved === "1";
+    document.body.classList.toggle("sidebar-hidden", hide);
+    document.getElementById("btn-sidebar").setAttribute("aria-expanded", String(!hide));
+    document.getElementById("btn-sidebar").addEventListener("click", () => toggle());
+  }
+
+  PB.sidebar = { render, toggle, initToggle, isHidden };
+})(window.PB = window.PB || {});
+
+;
+/**
+ * Bedienung: Aktionen auf Stops (setzen, schrittweise ändern, leeren) und
+ * die Tastatur-/Mauszuordnung. Klick und Taste rufen dieselben Aktionen.
+ *
+ * Ein Navigationsmodell für den ganzen Bogen:
+ *   ↑ / ↓ / Enter   vorheriger / nächster Stop (auch aus Textfeldern)
+ *   ← / →           Wert ändern (Stufe, ganze Note; Beobachtung − / leer / +)
+ *   1–4 bzw. 1–6    Wert setzen und weiterspringen
+ *   + / −           Beobachtung positiv / negativ und weiterspringen
+ *   ⌫ / Entf / 0    Wert leeren (Note: zurück zum Vorschlag)
+ *   Leertaste       bei Noten: Vorschlag übernehmen + weiter
+ * Automatisches Weiterspringen überspringt Freitextfelder (note), damit die
+ * nächste Ziffer nicht als Text landet; ↑ / ↓ / Enter erreichen sie.
+ *   Bild ↑ / ↓      Projekt wechseln, Fokus bleibt an derselben Stelle
+ *   Alt+N neu · Alt+L Spalte aus/ein · Alt+U Übersichts-PDF · Esc Projektliste (blendet sie ggf. ein)
+ *   Strg+S/O/P speichern/laden/ZIP
+ */
+(function (PB) {
+  "use strict";
+
+  const G = PB.grades;
+  const LEVEL_MAX = G.LEVELS.length;
+  const GRADE_KINDS = new Set(["core"]);
+  const LEVEL_KINDS = new Set(["ind", "proc"]);
+  /** Tasten für Beobachtungen (Haupt- und Ziffernblock liefern dieselben Zeichen). */
+  const SIGN_KEYS = { "+": 1, "-": -1, "−": -1 };
+
+  /** Schreibt einen Wert für einen Stop ins aktuelle Projekt (null = leeren). */
+  function setValue(stop, value) {
+    PB.state.update(PB.ui.BUCKET[stop.dataset.kind], stop.dataset.key, value);
+  }
+
+  /** Effektive Note einer Notenzeile (manuell oder Vorschlag). */
+  function effectiveGrade(stop) {
+    return PB.evaluate(PB.state.current()).cores[stop.dataset.key].grade;
+  }
+
+  /** Wert schrittweise ändern; `dir` = +1 (→) oder −1 (←). */
+  function change(stop, dir) {
+    const kind = stop.dataset.kind;
+    if (LEVEL_KINDS.has(kind)) {
+      const next = Math.min(LEVEL_MAX, (PB.ui.valueOf(stop) || 0) + dir);
+      setValue(stop, next >= 1 ? next : null);
+    } else if (GRADE_KINDS.has(kind)) {
+      setValue(stop, G.stepGrade(effectiveGrade(stop), dir));
+    } else if (kind === "obs") {
+      const next = Math.max(-1, Math.min(1, (PB.ui.valueOf(stop) || 0) + dir));
+      setValue(stop, next || null);
+    }
+  }
+
+  /** Fokus auf Stop Nummer `index` (begrenzt), sanft ins Bild scrollen. */
+  function focusStop(index) {
+    const all = PB.ui.stops();
+    const target = all[Math.max(0, Math.min(all.length - 1, index))];
+    if (!target) return;
+    target.focus({ preventScroll: true });
+    target.scrollIntoView({ block: "nearest" });
+    // Name/Beteiligte: markieren (Überschreiben); Freitext: Cursor ans Ende (Ergänzen).
+    if (target.dataset.kind === "note") target.setSelectionRange(target.value.length, target.value.length);
+    else if (target.select) target.select();
+  }
+
+  /** Relativ zum aktuellen Stop springen. */
+  function move(stop, delta) {
+    focusStop(PB.ui.stops().indexOf(stop) + delta);
+  }
+
+  /** Nach dem Setzen eines Werts weiter – zum nächsten Stop, der kein Freitextfeld ist. */
+  function advance(stop) {
+    const all = PB.ui.stops();
+    let index = all.indexOf(stop) + 1;
+    while (index < all.length - 1 && all[index].dataset.kind === "note") index += 1;
+    focusStop(index);
+  }
+
+  /** Projekt wechseln und den Fokus an derselben Bogenstelle halten. */
+  function switchProject(delta) {
+    const index = PB.ui.stops().indexOf(document.activeElement);
+    PB.state.select(PB.state.state.current + delta);
+    if (index >= 0) focusStop(index);
+  }
+
+  /** Neues Projekt anlegen und ins Namensfeld springen. */
+  function addProject() {
+    PB.state.addProject();
+    focusStop(0);
+  }
+
+  /** Tasten auf einem Stop. @returns {boolean} true = behandelt */
+  function handleStopKey(event, stop) {
+    const kind = stop.dataset.kind;
+    const key = event.key;
+    if (key === "ArrowDown" || (key === "Enter" && !event.shiftKey)) return move(stop, 1), true;
+    if (key === "ArrowUp" || (key === "Enter" && event.shiftKey)) return move(stop, -1), true;
+    if (PB.ui.TEXT_KINDS.has(kind)) return false;
+    if (key === "ArrowRight" || key === "ArrowLeft") return change(stop, key === "ArrowRight" ? 1 : -1), true;
+    if (key === "Backspace" || key === "Delete" || key === "0") return setValue(stop, null), true;
+    if (key === " ") {
+      if (GRADE_KINDS.has(kind)) { setValue(stop, null); advance(stop); }
+      return true;
+    }
+    if (kind === "obs" && key in SIGN_KEYS) return setValue(stop, SIGN_KEYS[key]), advance(stop), true;
+    const digit = /^[1-9]$/.test(key) ? Number(key) : 0;
+    const max = LEVEL_KINDS.has(kind) ? LEVEL_MAX : GRADE_KINDS.has(kind) ? 6 : 0;
+    if (digit && digit <= max) {
+      setValue(stop, digit);
+      advance(stop);
+      return true;
+    }
+    return false;
+  }
+
+  /** Tasten in der Projektliste. @returns {boolean} true = behandelt */
+  function handleListKey(event) {
+    const { current, projects } = PB.state.state;
+    if (event.key === "ArrowDown") PB.state.select(current + 1);
+    else if (event.key === "ArrowUp") PB.state.select(current - 1);
+    else if (event.key === "Home") PB.state.select(0);
+    else if (event.key === "End") PB.state.select(projects.length - 1);
+    else if (event.key === "Enter" || event.key === "ArrowRight") focusStop(0);
+    else if (event.key === "Delete") {
+      const name = PB.state.displayName(projects[current]);
+      if (window.confirm(`„${name}“ wirklich löschen?`)) PB.state.removeProject(current);
+    } else return false;
+    return true;
+  }
+
+  /** Globale Tastenkürzel. @returns {boolean} true = behandelt */
+  function handleGlobalKey(event) {
+    const k = event.key.toLowerCase();
+    if (event.ctrlKey && !event.altKey && k === "s") return PB.app.saveCsv(), true;
+    if (event.ctrlKey && !event.altKey && k === "o") return PB.app.openCsv(), true;
+    if (event.ctrlKey && !event.altKey && k === "p") return PB.app.saveZip(), true;
+    if (event.altKey && !event.ctrlKey && k === "n") return addProject(), true;
+    if (event.altKey && !event.ctrlKey && k === "l") return PB.sidebar.toggle(), true;
+    if (event.altKey && !event.ctrlKey && k === "u") return PB.app.saveOverview(), true;
+    if (event.key === "PageDown" || event.key === "PageUp") return switchProject(event.key === "PageDown" ? 1 : -1), true;
+    if (event.key === "Escape") {
+      PB.sidebar.toggle(true);
+      document.getElementById("project-list").focus();
+      return true;
+    }
+    return false;
+  }
+
+  /** Zentraler keydown-Handler. */
+  function onKeyDown(event) {
+    let handled = handleGlobalKey(event);
+    const stop = !handled && event.target.closest && event.target.closest("#form .stop");
+    if (stop && !event.ctrlKey && !event.altKey) handled = handleStopKey(event, stop);
+    else if (!handled && event.target.id === "project-list") handled = handleListKey(event);
+    if (handled) event.preventDefault();
+  }
+
+  /** Klicks auf Chips (Stufe, Note, − / +). Klick auf den aktiven Chip leert. */
+  function onClick(event) {
+    const stop = event.target.closest("#form .stop");
+    if (!stop || PB.ui.TEXT_KINDS.has(stop.dataset.kind)) return;
+    stop.focus({ preventScroll: true });
+    const chip = event.target.closest(".chip");
+    if (chip) setValue(stop, chip.classList.contains("on") ? null : Number(chip.dataset.value));
+  }
+
+  /** Texteingaben (Projektname, Beteiligte, Freitext je Kernkompetenz) direkt übernehmen. */
+  function onInput(event) {
+    const stop = event.target;
+    const kind = stop.dataset && stop.dataset.kind;
+    if (kind === "text") PB.state.update(stop.dataset.key, null, stop.value);
+    else if (kind === "note") setValue(stop, stop.value);
+  }
+
+  /** Handler registrieren. */
+  function install() {
+    document.addEventListener("keydown", onKeyDown);
+    document.getElementById("form").addEventListener("click", onClick);
+    document.getElementById("form").addEventListener("input", onInput);
+    document.getElementById("btn-add").addEventListener("click", addProject);
+  }
+
+  PB.keys = { install, focusStop, switchProject, addProject };
+})(window.PB = window.PB || {});
+
+;
+/**
+ * Start der Anwendung und Dateiaktionen (CSV speichern/laden, PDF-ZIP mit
+ * optionaler Bonus-Variante, Übersichts-PDF).
+ *
+ * Dateien werden über einen Download-Link gespeichert (der Browser fragt
+ * ggf. nach dem Ort) und über ein verstecktes <input type="file"> geladen.
+ */
+(function (PB) {
+  "use strict";
+
+  /** Kurze Meldung unten in der Mitte. */
+  function toast(message) {
+    const node = document.getElementById("toast");
+    node.textContent = message;
+    node.classList.add("show");
+    clearTimeout(toast.timer);
+    toast.timer = setTimeout(() => node.classList.remove("show"), 2600);
+  }
+
+  /** Heutiges Datum als JJJJ-MM-TT für Dateinamen. */
+  function today() {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  }
+
+  /** Bietet Daten als Datei zum Speichern an. */
+  function download(filename, data, mime) {
+    const url = URL.createObjectURL(new Blob([data], { type: mime }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = filename;
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 5000);
+  }
+
+  /** Alle Projekte als CSV speichern. */
+  function saveCsv() {
+    download(`Projektbewertung_${today()}.csv`, PB.csv.exportCsv(PB.state.state.projects), "text/csv;charset=utf-8");
+    toast("CSV gespeichert");
+  }
+
+  /** Dateiauswahl für den CSV-Import öffnen. */
+  function openCsv() {
+    document.getElementById("csv-file").click();
+  }
+
+  /** Liest die gewählte CSV und ersetzt (nach Rückfrage) die Projekte. */
+  function onCsvChosen(event) {
+    const file = event.target.files[0];
+    event.target.value = "";
+    if (!file) return;
+    file.text().then((text) => {
+      const { projects, unknown } = PB.csv.importCsv(text);
+      if (!projects.length) return toast("Keine Projekte in der CSV gefunden");
+      const hasData = PB.state.state.projects.some((p) => p.name || Object.keys(p.ind).length);
+      if (hasData && !window.confirm(`${projects.length} Projekte laden und die aktuellen Bewertungen ersetzen?`)) return;
+      PB.state.replaceProjects(projects);
+      toast(`${projects.length} Projekte geladen` + (unknown.length ? ` · ${unknown.length} unbekannte Spalten ignoriert` : ""));
+    });
+  }
+
+  /**
+   * Erzeugt alle PDFs (eine je Projekt) als ZIP-Bytes.
+   * @param {{bonus?:boolean}} [options] an PB.report.buildReport weitergereicht
+   */
+  function buildZip(options = {}) {
+    const used = new Set();
+    const files = PB.state.state.projects.map((project) => ({
+      name: PB.zip.safeName(project.name, used) + ".pdf",
+      data: PB.report.buildReport(project, options),
+    }));
+    return PB.zip.makeZip(files);
+  }
+
+  /** Merker für den Schalter "Bonuspunkt" neben dem ZIP-Knopf. */
+  const BONUS_KEY = "projektbewertung:zip-bonus";
+
+  /** Ist die Bonus-Variante für den Sammelexport gewählt? */
+  function bonusChosen() {
+    return document.getElementById("opt-bonus").checked;
+  }
+
+  /** ZIP mit allen Rückmelde-PDFs speichern (mit der gewählten Bonus-Variante). */
+  function saveZip() {
+    const bonus = bonusChosen();
+    download(`Rueckmeldungen_${today()}.zip`, buildZip({ bonus }), "application/zip");
+    toast(`${PB.state.state.projects.length} PDFs als ZIP gespeichert` + (bonus ? " · mit Bonuspunkt" : ""));
+  }
+
+  /** Schalter "Bonuspunkt": gespeicherte Wahl setzen und Änderungen merken. */
+  function initBonusOption() {
+    const box = document.getElementById("opt-bonus");
+    box.checked = PB.state.readPref(BONUS_KEY, "0") === "1";
+    box.addEventListener("change", () => PB.state.writePref(BONUS_KEY, box.checked ? "1" : "0"));
+  }
+
+  /** Eine Übersichts-PDF über alle Projekte speichern (mit Arbeitsprozess-Note). */
+  function saveOverview() {
+    download(`Uebersicht_${today()}.pdf`, PB.overview.buildOverview(PB.state.state.projects), "application/pdf");
+    toast("Übersicht-PDF gespeichert");
+  }
+
+  /** Initialisierung: Zustand laden, Bogen bauen, Handler setzen. */
+  function start() {
+    PB.state.restore();
+    PB.ui.build();
+    PB.sidebar.initToggle();
+    PB.keys.install();
+    PB.state.onChange(() => PB.ui.refresh());
+    document.getElementById("btn-csv-save").addEventListener("click", saveCsv);
+    document.getElementById("btn-csv-load").addEventListener("click", openCsv);
+    document.getElementById("btn-zip").addEventListener("click", saveZip);
+    document.getElementById("btn-overview").addEventListener("click", saveOverview);
+    document.getElementById("csv-file").addEventListener("change", onCsvChosen);
+    initBonusOption();
+    PB.ui.refresh();
+    PB.keys.focusStop(0);
+  }
+
+  PB.app = { start, saveCsv, openCsv, saveZip, saveOverview, buildZip, toast };
+  start();
+})(window.PB = window.PB || {});
+
+</script>
+</body>
+</html>

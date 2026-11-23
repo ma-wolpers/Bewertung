@@ -1,0 +1,4 @@
+__pycache__/
+# Echte Bewertungen (CSV/ZIP) gehören nie ins Repo – sie liegen ohnehin in der Projektsicherung.
+*.csv
+*.zip

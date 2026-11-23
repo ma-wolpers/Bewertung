@@ -1,0 +1,117 @@
+{
+  "intro": "Rückmeldung zu eurer Arbeitsweise – nicht Teil der Projektnote",
+  "dimensions": [
+    {
+      "id": "selbst",
+      "title": "Selbstständigkeit",
+      "levels": [
+        "Ihr habt kaum selbstständig gearbeitet und wart oft auf Hilfe angewiesen.",
+        "Ihr habt teilweise selbstständig gearbeitet, brauchtet aber häufig Anstöße.",
+        "Ihr habt überwiegend selbstständig gearbeitet und nur selten Hilfe gebraucht.",
+        "Ihr habt sehr selbstständig gearbeitet und Probleme meist allein gelöst."
+      ],
+      "observations": [
+        {"id": "suchen", "label": "Lösungssuche (Tutorials, KI-Chats)",
+         "plus": "Bei Problemen habt ihr zuerst selbst nach Lösungen gesucht, zum Beispiel mit Tutorials und KI-Chats.",
+         "minus": "Bei Problemen habt ihr selten selbst nach Lösungen gesucht, obwohl Tutorials und KI-Chats geholfen hätten.",
+         "legacy": {"suchen": 1}},
+        {"id": "fragen", "label": "Fragen stellen",
+         "plus": "Wenn ihr nicht weiterkamt, habt ihr gezielte Fragen gestellt.",
+         "minus": "Wenn ihr nicht weiterkamt, habt ihr lange nicht oder nur ungenau nachgefragt.",
+         "legacy": {"fragen": 1}},
+        {"id": "ausprobiert", "label": "Eigene Ideen ausprobieren",
+         "plus": "Eigene Lösungsideen habt ihr mutig ausprobiert.",
+         "minus": "Oft habt ihr gewartet, statt selbst etwas auszuprobieren.",
+         "legacy": {"ausprobiert": 1, "gewartet": -1}}
+      ]
+    },
+    {
+      "id": "orga",
+      "title": "Organisation",
+      "levels": [
+        "Eure Arbeit war kaum geplant und oft unübersichtlich.",
+        "Eure Arbeit war teilweise organisiert, manches ging aber durcheinander.",
+        "Ihr habt eure Arbeit überwiegend gut organisiert.",
+        "Ihr habt eure Arbeit sehr gut geplant und organisiert."
+      ],
+      "observations": [
+        {"id": "verteilt", "label": "Aufgabenverteilung",
+         "plus": "Die Aufgaben waren sinnvoll im Team verteilt.",
+         "minus": "Die Arbeit war im Team ungleich verteilt.",
+         "legacy": {"verteilt": 1, "ungleich": -1}},
+        {"id": "plan", "label": "Projektplan",
+         "plus": "Euren Projektplan habt ihr genutzt, um den Überblick zu behalten.",
+         "minus": "Euren Projektplan habt ihr kaum genutzt, dadurch ging manchmal der Überblick verloren.",
+         "legacy": {"plan": 1}},
+        {"id": "zeit", "label": "Zeiteinteilung",
+         "plus": "Ihr habt eure Zeit gut eingeteilt.",
+         "minus": "Eure Zeit habt ihr nicht gut eingeteilt, sodass es am Ende knapp wurde.",
+         "legacy": {"zeit": 1}},
+        {"id": "gespeichert", "label": "Projektstände sichern",
+         "plus": "Eure Projektstände waren zuverlässig gespeichert und schnell auffindbar.",
+         "minus": "Projektstände waren manchmal nicht gespeichert oder nicht auffindbar.",
+         "legacy": {"gespeichert": -1}}
+      ]
+    },
+    {
+      "id": "verhalten",
+      "title": "Arbeitsverhalten",
+      "levels": [
+        "Ihr habt euch kaum auf die Arbeit konzentriert.",
+        "Ihr habt zeitweise konzentriert gearbeitet, euch aber oft ablenken lassen.",
+        "Ihr habt meistens konzentriert und engagiert gearbeitet.",
+        "Ihr habt durchgehend konzentriert und engagiert gearbeitet."
+      ],
+      "observations": [
+        {"id": "unterstuetzt", "label": "Gegenseitige Unterstützung",
+         "plus": "Ihr habt euch gegenseitig unterstützt und Dinge erklärt.",
+         "minus": "Ihr habt eher nebeneinander als miteinander gearbeitet und euch selten geholfen.",
+         "legacy": {"unterstuetzt": 1}},
+        {"id": "respekt", "label": "Umgang miteinander",
+         "plus": "Eure Zusammenarbeit war respektvoll und freundlich.",
+         "minus": "Im Umgang miteinander gab es öfter unfreundliche Momente.",
+         "legacy": {"respekt": 1}},
+        {"id": "feedback", "label": "Rückmeldungen umsetzen",
+         "plus": "Rückmeldungen habt ihr aufgenommen und umgesetzt.",
+         "minus": "Rückmeldungen habt ihr nur selten umgesetzt.",
+         "legacy": {"feedback": 1}},
+        {"id": "ausdauer", "label": "Ausdauer bei Problemen",
+         "plus": "Auch bei schwierigen Problemen seid ihr drangeblieben.",
+         "minus": "Bei schwierigen Problemen habt ihr schnell aufgegeben.",
+         "legacy": {"ausdauer": 1}},
+        {"id": "fokus", "label": "Ablenkung",
+         "plus": "Von anderen Spielen oder Seiten habt ihr euch nicht ablenken lassen.",
+         "minus": "Ihr habt euch häufiger ablenken lassen, zum Beispiel durch andere Spiele.",
+         "legacy": {"abgelenkt": -1}}
+      ]
+    },
+    {
+      "id": "reflexion",
+      "title": "Wöchentliche Reflexion",
+      "levels": [
+        "An der wöchentlichen Reflexion habt ihr euch kaum beteiligt.",
+        "An der wöchentlichen Reflexion habt ihr euch teilweise beteiligt.",
+        "An der wöchentlichen Reflexion habt ihr euch meistens gut beteiligt.",
+        "An der wöchentlichen Reflexion habt ihr euch jede Woche gründlich beteiligt."
+      ],
+      "observations": [
+        {"id": "konkret", "label": "Konkretheit",
+         "plus": "Eure Reflexionen waren konkret und nannten Probleme und Lösungen.",
+         "minus": "Eure Reflexionen waren oft sehr knapp.",
+         "legacy": {"konkret": 1, "knapp": -1}},
+        {"id": "ziele", "label": "Ziele für die nächste Woche",
+         "plus": "Aus der Reflexion habt ihr euch Ziele für die nächste Woche gesetzt.",
+         "minus": "Aus der Reflexion habt ihr selten Ziele für die nächste Woche abgeleitet.",
+         "legacy": {"ziele": 1}},
+        {"id": "ehrlich", "label": "Selbstkritik",
+         "plus": "Ihr habt ehrlich und selbstkritisch auf eure Arbeit geschaut.",
+         "minus": "Eigene Schwierigkeiten habt ihr in der Reflexion kaum angesprochen.",
+         "legacy": {"ehrlich": 1}},
+        {"id": "regelmaessig", "label": "Regelmäßigkeit",
+         "plus": "Eure Reflexion lag jede Woche vor.",
+         "minus": "Die Reflexion fehlte mehrmals.",
+         "legacy": {"fehlte": -1}}
+      ]
+    }
+  ]
+}

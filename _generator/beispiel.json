@@ -1,0 +1,25 @@
+{
+  "name": "Insel der Robo-Hühner",
+  "members": "Lena Muster, Tom Beispiel, Mira Probe",
+  "ind": {
+    "B1.K1.A1": 4, "B1.K1.A2": 4, "B1.K1.A3": 3,
+    "B2.K1.A1": 3, "B2.K1.A2": 4, "B2.K1.A3": 2, "B2.K1.A4": 3,
+    "B3.K1.A1": 3, "B3.K1.A2": 2, "B3.K1.A3": 3,
+    "B3.K2.A1": 3, "B3.K2.A2": 2,
+    "B4.K1.A1": 4, "B4.K1.A2": 3, "B4.K1.A3": 3,
+    "B5.K1.A1": 4, "B5.K1.A2": 4, "B5.K1.A3": 3,
+    "B6.K1.A1": 2, "B6.K1.A2": 1, "B6.K1.A3": 3, "B6.K1.A4": 2
+  },
+  "cores": {},
+  "notes": {
+    "B2.K1": "Besonders gelungen: Der Schwierigkeitsgrad steigt von Level zu Level spürbar an.",
+    "B6.K1": "Tipp: Haltet beim nächsten Projekt nach jeder Stunde kurz fest, was ihr geändert habt."
+  },
+  "proc": { "selbst": 3, "orga": 2, "verhalten": 4, "reflexion": 3 },
+  "obs": {
+    "selbst.suchen": 1, "selbst.ausprobiert": 1,
+    "orga.verteilt": 1, "orga.zeit": -1,
+    "verhalten.unterstuetzt": 1, "verhalten.fokus": -1,
+    "reflexion.konkret": 1, "reflexion.regelmaessig": -1
+  }
+}

@@ -1,0 +1,2 @@
+# Selbst geschriebene PDFs sind fast reines ASCII – ohne diese Zeile würde autocrlf ihre Zeilenenden umschreiben.
+*.pdf binary

@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{TITLE}}</title>
+<style>
+{{CSS}}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="title-group">
+    <button type="button" id="btn-sidebar" title="Projektliste ein-/ausblenden (Alt+L)" aria-controls="sidebar">☰</button>
+    <h1>{{TITLE}}</h1>
+    <span id="current-project" aria-live="polite"></span>
+  </div>
+  <div class="actions">
+    <button type="button" id="btn-csv-save" title="Strg+S">CSV speichern <kbd>Strg+S</kbd></button>
+    <button type="button" id="btn-csv-load" title="Strg+O">CSV laden <kbd>Strg+O</kbd></button>
+    <label class="option" title="Nur für das ZIP: Projektnote eine Stufe schlechter (z. B. 2 → 2-), dafür + 1 Bonuspunkt je Person, den die Gruppe behalten oder zusammenlegen kann">
+      <input type="checkbox" id="opt-bonus"> Bonuspunkt
+    </label>
+    <button type="button" id="btn-zip" title="Strg+P">PDFs als ZIP <kbd>Strg+P</kbd></button>
+    <button type="button" id="btn-overview" title="Alt+U – alle Projekte im Vergleich, nur für dich">Übersicht-PDF <kbd>Alt+U</kbd></button>
+    <input type="file" id="csv-file" accept=".csv,text/csv" hidden>
+  </div>
+</header>
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-head">
+      <span>Projekte</span>
+      <button type="button" id="btn-add" title="Alt+N">+ Neu <kbd>Alt+N</kbd></button>
+    </div>
+    <ul id="project-list" role="listbox" tabindex="0" aria-label="Projekte"></ul>
+    <section id="summary" aria-live="polite"></section>
+    <section class="help">
+      <b>↑ ↓</b> Feld · <b>← →</b> Wert · <b>1–6</b> setzen + weiter · <b>⌫</b> leeren/Vorschlag ·
+      <b>+ −</b> Beobachtung · <b>Leertaste</b> Vorschlag · <b>Enter</b> weiter · <b>Bild ↑ ↓</b> Projekt wechseln (gleiche Stelle) ·
+      <b>Esc</b> Projektliste · <b>Alt+L</b> Spalte aus/ein
+    </section>
+  </aside>
+  <main id="form" aria-label="Bewertungsbogen"></main>
+</div>
+<div id="toast" role="status"></div>
+<script type="application/json" id="catalog-data">{{CATALOG_JSON}}</script>
+<script type="application/json" id="process-data">{{PROCESS_JSON}}</script>
+<script>
+{{SCRIPT}}
+</script>
+</body>
+</html>
