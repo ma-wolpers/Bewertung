@@ -148,6 +148,34 @@
     press("Delete");
     delete p.obs["verhalten.feedback"];
 
+    // Seite 2: Listen (Enter = neuer Punkt, ↑/↓ nur an den Rändern raus) und gemeinsame Überschrift
+    const listIndex = PB.ui.stops().findIndex((s) => s.dataset.kind === "list");
+    const lastObsKey = PB.ui.stops()[listIndex - 1].dataset.key;
+    PB.keys.focusStop(listIndex - 1);
+    press("+");
+    check("+ auf letzter Beobachtung springt nicht in die Liste", focused(), "obs:" + lastObsKey);
+    press("Delete");
+    PB.keys.focusStop(listIndex);
+    check("Liste: erstes Feld", focused(), "list:staerken");
+    type("- Testpunkt eins.\n\n• Testpunkt zwei mit Umlaut ä\n");
+    check("Liste: Zeilen → Punkte, Striche/Leerzeilen weg", PB.feedback.items(p, "staerken"), ["Testpunkt eins.", "Testpunkt zwei mit Umlaut ä"]);
+    press("Enter");
+    check("Liste: Enter bleibt im Feld", focused(), "list:staerken");
+    PB.keys.focusStop(listIndex);
+    press("ArrowUp");
+    check("Liste: ↑ unterhalb der ersten Zeile bleibt", focused(), "list:staerken");
+    press("ArrowDown");
+    check("Liste: ↓ in letzter Zeile → nächste Liste", focused(), "list:schritte");
+    type("Testschritt fürs nächste Mal");
+    press("ArrowUp");
+    check("Liste: ↑ in erster Zeile → vorige Liste", focused(), "list:staerken");
+    check("nur Leerzeilen: keine Seite 2", PB.feedback.hasItems({ feedback: { staerken: "\n  \n", schritte: "- " } }), false);
+    const titleInput = document.getElementById("feedback-title");
+    check("Überschrift leer → Standard (auch Platzhalter)", [PB.feedback.title(), titleInput.placeholder], [PB.feedback.DEFAULT_TITLE, PB.feedback.DEFAULT_TITLE]);
+    titleInput.focus();
+    type("Testüberschrift „Präsentation“");
+    check("Überschrift gesetzt", PB.feedback.title(), "Testüberschrift „Präsentation“");
+
     // Altformat (Häkchen bis 2026-11-22) aus dem Zwischenspeicher
     const migrated = PB.state.normalize({ obs: { "selbst.gewartet": true, "selbst.fragen": true, "orga.gespeichert": true, "reflexion.knapp": true, "weg.alt": true } });
     check("Altformat → ±", sorted(migrated.obs), sorted({ "selbst.ausprobiert": -1, "selbst.fragen": 1, "orga.gespeichert": -1, "reflexion.konkret": -1 }));
@@ -160,10 +188,14 @@
     check("Alt+N → neues Projekt", PB.state.state.projects.length, 2);
     check("Alt+N → Fokus Projektname", focused(), "text:name");
     type("Zweites Projekt");
+    check("neues Projekt: leere Listen, Überschrift bleibt",
+      [PB.feedback.hasItems(PB.state.current()), document.getElementById("fb-staerken").value, titleInput.value],
+      [false, "", "Testüberschrift „Präsentation“"]);
     PB.keys.focusStop(5);
     press("PageUp");
     check("Bild↑ → Projekt 1", PB.state.state.current, 0);
     check("Bild↑ hält Stelle", focused(), stopBefore);
+    check("Bild↑ zeigt Listen von Projekt 1", document.getElementById("fb-schritte").value, "Testschritt fürs nächste Mal");
     press("PageDown");
     check("Bild↓ → Projekt 2", PB.state.state.current, 1);
 
@@ -180,9 +212,10 @@
     // CSV-Round-Trip
     const csv = PB.csv.exportCsv(PB.state.state.projects);
     const imported = PB.csv.importCsv(csv);
-    const snapshot = (x) => JSON.stringify([x.name, x.members, x.ind, x.cores, sorted(x.notes), x.proc, sorted(x.obs)]);
+    const snapshot = (x) => JSON.stringify([x.name, x.members, x.ind, x.cores, sorted(x.notes), x.proc, sorted(x.obs), sorted(x.feedback)]);
     check("CSV-Round-Trip identisch", imported.projects.map(snapshot), PB.state.state.projects.map(snapshot));
     check("CSV ohne unbekannte Spalten", imported.unknown, []);
+    check("CSV: Überschrift Seite 2", imported.feedbackTitle, "Testüberschrift „Präsentation“");
 
     // CSV im alten Format (Häkchen-Spalten "x", keine Freitext-Spalten)
     const oldCsv = "﻿Projekt;Beteiligte;B1.K1 Kern;B1.K1.m B1.K1 manuell gesetzt;B1.K1.A1 Anzeichen;AP.selbst Selbstständigkeit (Stufe 1–4);" +
@@ -194,11 +227,15 @@
     check("Alt-CSV: Häkchen → ±", sorted(old.projects[0].obs),
       sorted({ "selbst.fragen": 1, "selbst.ausprobiert": -1, "orga.gespeichert": -1, "reflexion.regelmaessig": -1 }));
     check("Alt-CSV: übrige Werte", [old.projects[0].cores["B1.K1"], old.projects[0].ind["B1.K1.A1"], old.projects[0].proc.selbst], [2, 4, 3]);
+    check("Alt-CSV: ohne Listen und Überschrift", [old.projects[0].feedback, old.feedbackTitle], [{}, ""]);
 
     // PDF + ZIP
     PB.state.select(0);
     const pdf = PB.report.buildReport(PB.state.current());
-    check("normales Projekt: unverkleinert", PB.report.fit(PB.state.current()).scale, 1);
+    const fitFirst = PB.report.fit(PB.state.current());
+    check("normales Projekt: beide Seiten unverkleinert", [fitFirst.scale, fitFirst.feedbackScale], [1, 1]);
+    check("mit Listen: zwei Seiten", fitFirst.pages, 2);
+    check("ohne Listen: eine Seite", PB.report.fit(PB.state.state.projects[1]).pages, 1);
     const zip = PB.app.buildZip();
     const overview = PB.overview.buildOverview(PB.state.state.projects);
     // Viele Projekte (synthetisch) mit Freitexten → mehrere Seiten, nichts darf über den Rand laufen
@@ -230,8 +267,11 @@
       max.proc[d.id] = 4;
       d.observations.forEach((o) => (max.obs[d.id + "." + o.id] = o.plus.length >= o.minus.length ? 1 : -1));
     });
+    // Seite 2 im Maximalfall: 2 × 12 Punkte, je über eine Zeile (siehe GRENZE in feedback.js)
+    PB.feedback.LISTS.forEach((list) => (max.feedback[list.id] = Array.from({ length: 12 }, (_, i) =>
+      `Testpunkt ${i + 1}: ein längerer Satz, der über eine Zeile hinausgeht, damit die Einpassung der zweiten Seite ihn mitrechnen muss.`).join("\n")));
     const maxFit = PB.report.fit(max);
-    check("Maximalfall passt auf eine Seite", maxFit.fits, true);
+    check("Maximalfall passt (Seite 1 + Seite 2)", [maxFit.fits, maxFit.pages], [true, 2]);
     const maxBonusFit = PB.report.fit(max, { bonus: true });
     check("Maximalfall mit Bonus-Fußzeile passt", maxBonusFit.fits, true);
     const pdfBonus = PB.report.buildReport(PB.state.current(), { bonus: true });
@@ -240,6 +280,7 @@
     const out = document.createElement("pre");
     out.id = "selftest-result";
     out.textContent = JSON.stringify({ results, csv, pdf: b64(pdf), zip: b64(zip), pdfMax: b64(maxFit.doc.output()), maxScale: maxFit.scale,
+      maxFeedbackScale: maxFit.feedbackScale,
       pdfBonus: b64(pdfBonus), zipBonus: b64(zipBonus), bonusLabel, pdfMaxBonus: b64(maxBonusFit.doc.output()), maxBonusScale: maxBonusFit.scale,
       plainLabel: G.formatTendency(PB.evaluate(PB.state.current()).total.grade),
       overview: b64(overview), overviewMany: b64(overviewMany), apGrade: G.formatDecimal(PB.evaluate(PB.state.state.projects[0]).process.grade) });

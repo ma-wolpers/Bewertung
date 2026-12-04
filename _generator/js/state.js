@@ -8,7 +8,12 @@
  *     cores: { "B1.K1": 2 },         // nur MANUELLE Noten; fehlend = Vorschlag gilt
  *     notes: { "B1.K1": "…" },       // Freitext je Kernkompetenz (PDF: unter den Stärken)
  *     proc:  { "selbst": 4 },        // Arbeitsprozess-Stufen (nur für den Text)
- *     obs:   { "selbst.fragen": 1, "orga.zeit": -1 } }  // +1 positiv, −1 negativ, fehlend = nicht erwähnt
+ *     obs:   { "selbst.fragen": 1, "orga.zeit": -1 },  // +1 positiv, −1 negativ, fehlend = nicht erwähnt
+ *     feedback: { "staerken": "…\n…" } }  // Rohtext je Liste von Seite 2, ein Punkt je Zeile (feedback.js)
+ *
+ * Neben den Projekten steht `feedbackTitle`: die Überschrift von Seite 2,
+ * EINE für alle Projekte (leer = feedback.DEFAULT_TITLE). Sie wird mit den
+ * Projekten zwischengespeichert und steht in jeder CSV-Zeile (Spalte FB-Titel).
  *
  * Altformat (bis 2026-11-22): obs waren einzelne Häkchen `{ "selbst.gewartet": true }`.
  * `migrateObs` überträgt sie über die `legacy`-Angaben in arbeitsprozess.json
@@ -28,7 +33,7 @@
 
   const STORAGE_KEY = "projektbewertung:" + PB.catalog.source;
   const listeners = [];
-  const state = { projects: [], current: -1 };
+  const state = { projects: [], current: -1, feedbackTitle: "" };
 
   /** Alle Kernkompetenzen in Katalogreihenfolge, je mit ihrem Bereich. */
   function allCores() {
@@ -39,7 +44,7 @@
   function blankProject() {
     return {
       id: "p" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
-      name: "", members: "", ind: {}, cores: {}, notes: {}, proc: {}, obs: {},
+      name: "", members: "", ind: {}, cores: {}, notes: {}, proc: {}, obs: {}, feedback: {},
     };
   }
 
@@ -115,10 +120,14 @@
     }
   }
 
-  /** Lädt den Zwischenspeicher; ohne gültige Daten startet ein leeres Projekt. */
+  /**
+   * Lädt den Zwischenspeicher; ohne gültige Daten startet ein leeres Projekt.
+   * Die Seite-2-Überschrift wird auch übernommen, wenn keine Projekte gespeichert sind.
+   */
   function restore() {
     try {
       const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
+      if (saved && typeof saved.feedbackTitle === "string") state.feedbackTitle = saved.feedbackTitle;
       if (saved && Array.isArray(saved.projects) && saved.projects.length) {
         state.projects = saved.projects.map(normalize);
         state.current = Math.min(Math.max(0, saved.current | 0), state.projects.length - 1);
@@ -159,8 +168,14 @@
     changed("list");
   }
 
-  /** Ersetzt alle Projekte (CSV-Import). */
-  function replaceProjects(projects) {
+  /**
+   * Ersetzt alle Projekte (CSV-Import).
+   * @param {object[]} projects neue Projekte (leer = ein leeres Projekt)
+   * @param {string} [feedbackTitle] Seite-2-Überschrift aus der CSV; leer
+   *   oder fehlend (alte CSV ohne Spalte) = bisherige Überschrift behalten
+   */
+  function replaceProjects(projects, feedbackTitle) {
+    if (feedbackTitle) state.feedbackTitle = feedbackTitle;
     state.projects = projects.length ? projects.map(normalize) : [blankProject()];
     state.current = 0;
     changed("list");
@@ -168,7 +183,7 @@
 
   /**
    * Ändert ein Feld des aktuellen Projekts.
-   * @param {string} bucket "name" | "members" | "ind" | "cores" | "notes" | "proc" | "obs"
+   * @param {string} bucket "name" | "members" | "ind" | "cores" | "notes" | "proc" | "obs" | "feedback"
    * @param {string|null} key Schlüssel innerhalb des Buckets (bei Textfeldern null)
    * @param {*} value null/undefined/false/0/"" löscht den Eintrag
    */
@@ -184,6 +199,16 @@
     changed("value");
   }
 
+  /**
+   * Setzt die Überschrift von Seite 2 – gilt für alle Projekte, daher kein
+   * Projektfeld und kein `update()`. Wird wie jede Änderung zwischengespeichert.
+   * @param {string} text eingegebener Text (ungekürzt; leer = Standardüberschrift)
+   */
+  function setFeedbackTitle(text) {
+    state.feedbackTitle = text;
+    changed("value");
+  }
+
   /** Registriert einen Beobachter `fn(kind)` mit kind ∈ value | select | list. */
   function onChange(fn) {
     listeners.push(fn);
@@ -191,7 +216,7 @@
 
   PB.state = {
     state, allCores, blankProject, restore, current, select, addProject, removeProject,
-    replaceProjects, update, onChange, normalize, displayName, readPref, writePref,
+    replaceProjects, update, setFeedbackTitle, onChange, normalize, displayName, readPref, writePref,
     legacyObsKeys: () => Array.from(LEGACY_OBS.keys()),
   };
 })(window.PB = window.PB || {});

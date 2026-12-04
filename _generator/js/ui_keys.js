@@ -9,8 +9,10 @@
  *   + / −           Beobachtung positiv / negativ und weiterspringen
  *   ⌫ / Entf / 0    Wert leeren (Note: zurück zum Vorschlag)
  *   Leertaste       bei Noten: Vorschlag übernehmen + weiter
- * Automatisches Weiterspringen überspringt Freitextfelder (note), damit die
- * nächste Ziffer nicht als Text landet; ↑ / ↓ / Enter erreichen sie.
+ * Automatisches Weiterspringen überspringt Freitextfelder (note, list), damit
+ * die nächste Ziffer nicht als Text landet; ↑ / ↓ / Enter erreichen sie.
+ * In den mehrzeiligen Listen (list) ist Enter ein neuer Punkt; ↑ / ↓
+ * verlassen das Feld erst in der ersten bzw. letzten Zeile.
  *   Bild ↑ / ↓      Projekt wechseln, Fokus bleibt an derselben Stelle
  *   Alt+N neu · Alt+L Spalte aus/ein · Alt+U Übersichts-PDF · Esc Projektliste (blendet sie ggf. ein)
  *   Strg+S/O/P speichern/laden/ZIP
@@ -56,8 +58,8 @@
     if (!target) return;
     target.focus({ preventScroll: true });
     target.scrollIntoView({ block: "nearest" });
-    // Name/Beteiligte: markieren (Überschreiben); Freitext: Cursor ans Ende (Ergänzen).
-    if (target.dataset.kind === "note") target.setSelectionRange(target.value.length, target.value.length);
+    // Name/Beteiligte: markieren (Überschreiben); Freitext/Listen: Cursor ans Ende (Ergänzen).
+    if (PB.ui.FREE_TEXT_KINDS.has(target.dataset.kind)) target.setSelectionRange(target.value.length, target.value.length);
     else if (target.select) target.select();
   }
 
@@ -66,12 +68,17 @@
     focusStop(PB.ui.stops().indexOf(stop) + delta);
   }
 
-  /** Nach dem Setzen eines Werts weiter – zum nächsten Stop, der kein Freitextfeld ist. */
+  /**
+   * Nach dem Setzen eines Werts weiter – zum nächsten Stop, der kein
+   * Freitextfeld ist. Folgen nur noch Freitextfelder (nach der letzten
+   * Beobachtung stehen die Listen von Seite 2), bleibt der Fokus stehen,
+   * damit die nächste Taste nicht als Text in einer Liste landet.
+   */
   function advance(stop) {
     const all = PB.ui.stops();
-    let index = all.indexOf(stop) + 1;
-    while (index < all.length - 1 && all[index].dataset.kind === "note") index += 1;
-    focusStop(index);
+    const start = all.indexOf(stop);
+    const next = all.findIndex((s, i) => i > start && !PB.ui.FREE_TEXT_KINDS.has(s.dataset.kind));
+    focusStop(next >= 0 ? next : start);
   }
 
   /** Projekt wechseln und den Fokus an derselben Bogenstelle halten. */
@@ -87,10 +94,26 @@
     focusStop(0);
   }
 
+  /**
+   * Verlässt diese Taste ein mehrzeiliges Listenfeld? ↓ nur, wenn nach dem
+   * Cursor kein Zeilenumbruch mehr kommt (letzte Zeile), ↑ nur in der ersten
+   * Zeile; Enter nie (neuer Punkt). Gezählt werden echte Zeilen, nicht
+   * Umbrüche durch die Feldbreite.
+   * @param {KeyboardEvent} event
+   * @param {HTMLTextAreaElement} area das Listenfeld
+   * @returns {boolean} true = Navigation wie bei anderen Stops
+   */
+  function leavesList(event, area) {
+    if (event.key === "ArrowDown") return !area.value.slice(area.selectionEnd).includes("\n");
+    if (event.key === "ArrowUp") return !area.value.slice(0, area.selectionStart).includes("\n");
+    return false;
+  }
+
   /** Tasten auf einem Stop. @returns {boolean} true = behandelt */
   function handleStopKey(event, stop) {
     const kind = stop.dataset.kind;
     const key = event.key;
+    if (kind === "list" && !leavesList(event, stop)) return false;
     if (key === "ArrowDown" || (key === "Enter" && !event.shiftKey)) return move(stop, 1), true;
     if (key === "ArrowUp" || (key === "Enter" && event.shiftKey)) return move(stop, -1), true;
     if (PB.ui.TEXT_KINDS.has(kind)) return false;
@@ -162,12 +185,17 @@
     if (chip) setValue(stop, chip.classList.contains("on") ? null : Number(chip.dataset.value));
   }
 
-  /** Texteingaben (Projektname, Beteiligte, Freitext je Kernkompetenz) direkt übernehmen. */
+  /**
+   * Texteingaben direkt übernehmen: Projektname/Beteiligte (text), Freitext
+   * je Kernkompetenz und Listen für Seite 2 (FREE_TEXT_KINDS, Rohtext) sowie
+   * die Seite-2-Überschrift, die für alle Projekte gilt.
+   */
   function onInput(event) {
     const stop = event.target;
     const kind = stop.dataset && stop.dataset.kind;
-    if (kind === "text") PB.state.update(stop.dataset.key, null, stop.value);
-    else if (kind === "note") setValue(stop, stop.value);
+    if (stop.id === "feedback-title") PB.state.setFeedbackTitle(stop.value);
+    else if (kind === "text") PB.state.update(stop.dataset.key, null, stop.value);
+    else if (PB.ui.FREE_TEXT_KINDS.has(kind)) setValue(stop, stop.value);
   }
 
   /** Handler registrieren. */

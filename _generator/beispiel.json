@@ -21,5 +21,9 @@
     "orga.verteilt": 1, "orga.zeit": -1,
     "verhalten.unterstuetzt": 1, "verhalten.fokus": -1,
     "reflexion.konkret": 1, "reflexion.regelmaessig": -1
+  },
+  "feedback": {
+    "staerken": "Ihr habt frei gesprochen und euch beim Vortragen gut abgewechselt.\nDie Live-Vorführung hat gezeigt, wie das Spiel funktioniert.\nFragen aus der Klasse habt ihr sicher beantwortet.",
+    "schritte": "Erklärt zuerst kurz die Spielidee, bevor ihr das Spiel startet.\nZeigt ein Stück Code und erklärt, was es im Spiel bewirkt."
   }
 }

@@ -52,11 +52,11 @@
     event.target.value = "";
     if (!file) return;
     file.text().then((text) => {
-      const { projects, unknown } = PB.csv.importCsv(text);
+      const { projects, unknown, feedbackTitle } = PB.csv.importCsv(text);
       if (!projects.length) return toast("Keine Projekte in der CSV gefunden");
       const hasData = PB.state.state.projects.some((p) => p.name || Object.keys(p.ind).length);
       if (hasData && !window.confirm(`${projects.length} Projekte laden und die aktuellen Bewertungen ersetzen?`)) return;
-      PB.state.replaceProjects(projects);
+      PB.state.replaceProjects(projects, feedbackTitle);
       toast(`${projects.length} Projekte geladen` + (unknown.length ? ` · ${unknown.length} unbekannte Spalten ignoriert` : ""));
     });
   }

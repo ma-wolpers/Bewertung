@@ -1,17 +1,20 @@
 /**
- * Layout der Rückmelde-PDF für ein Projekt – immer genau EINE A4-Seite.
+ * Layout der Rückmelde-PDF für ein Projekt: Seite 1 (Bewertung) ist immer
+ * genau EINE A4-Seite; Seite 2 (Listen „Eure Stärken“ / „Eure nächsten
+ * Schritte“, gezeichnet von feedback.js) kommt nur hinzu, wenn dort etwas steht.
  *
- * Aufbau: Kopf (Projekt, Beteiligte, Projektnote nur als Note mit Tendenz)
+ * Aufbau Seite 1: Kopf (Projekt, Beteiligte, Projektnote nur als Note mit Tendenz)
  * → Spinnennetz +
  * Bereichstabelle → je Bereich die Kernkompetenzen mit Note und darunter
  * kompakt ihre Stärken (Anzeichen ab Stufe 3) und darunter der optionale
  * Freitext zur Kernkompetenz → Arbeitsprozess (nur Text) → optional die
  * Bonus-Fußzeile am Seitenende (Sammelexport-Option, Note eine Stufe tiefer).
  *
- * Ein-Seiten-Garantie: Kopf und Übersicht haben feste Größe; der fließende
- * Teil (Details + Arbeitsprozess) wird mit einem Maßstab `s` gezeichnet.
- * `fit()` probiert s = 1, 0,96, … und nimmt den größten Maßstab, bei dem
- * der Inhalt über BOTTOM endet – es gibt keine Seitenumbrüche.
+ * Ein-Seiten-Garantie je Seite: Kopf und Übersicht haben feste Größe; der
+ * fließende Teil (Details + Arbeitsprozess bzw. die Listen) wird mit einem
+ * Maßstab `s` gezeichnet. `fitScale()` probiert s = 1, 0,96, … und nimmt den
+ * größten Maßstab, bei dem der Inhalt über der Grenze endet – es gibt keine
+ * automatischen Seitenumbrüche.
  */
 (function (PB) {
   "use strict";
@@ -204,14 +207,12 @@
   }
 
   /**
-   * Zeichnet die Seite mit Maßstab `s` und Exportoptionen.
-   * @returns {{doc, bottom:number, limit:number}} `bottom` = Unterkante des
+   * Zeichnet Seite 1 (Bewertung) mit Maßstab `s` auf die aktuelle Seite von `doc`.
+   * @returns {{bottom:number, limit:number}} `bottom` = Unterkante des
    *   Inhalts, `limit` = erlaubte Unterkante (BOTTOM, mit Bonus-Fußzeile
    *   knapp über deren Linie)
    */
-  function render(project, ev, s, options) {
-    const doc = PB.pdf.create();
-    doc.addPage();
+  function drawFirstPage(doc, project, ev, s, options) {
     const ctx = { doc, y: MARGIN, s };
     drawHeader(ctx, project, ev, options);
     drawOverview(ctx, ev);
@@ -219,27 +220,57 @@
     PB.catalog.areas.forEach((area) => drawArea(ctx, area, project, ev));
     drawProcess(ctx, project);
     const limit = hasBonus(ev, options) ? drawBonusFooter(doc) - 3 : BOTTOM;
-    return { doc, bottom: ctx.y, limit };
+    return { bottom: ctx.y, limit };
   }
 
   /**
-   * Größter Maßstab (1 … MIN_SCALE), bei dem alles auf eine Seite passt.
+   * Größter Maßstab (1, 1 − SCALE_STEP, … MIN_SCALE), bei dem EINE Seite
+   * passt. Probiert auf Wegwerf-Dokumenten, damit jede Seite unabhängig
+   * eingepasst wird (lange Listen auf Seite 2 verkleinern Seite 1 nicht).
+   * @param {(doc:object, s:number) => {bottom:number, limit:number}} draw
+   *   zeichnet die Seite auf die aktuelle Seite von `doc`
+   * @returns {{scale:number, fits:boolean}} passt nichts, der kleinste Maßstab mit fits = false
+   */
+  function fitScale(draw) {
+    let last = 1;
+    for (let s = 1; s >= MIN_SCALE - 1e-9; s -= SCALE_STEP) {
+      const doc = PB.pdf.create();
+      doc.addPage();
+      const { bottom, limit } = draw(doc, s);
+      if (bottom <= limit) return { scale: s, fits: true };
+      last = s;
+    }
+    return { scale: last, fits: false };
+  }
+
+  /**
+   * Rückmelde-PDF eines Projekts: Seite 1 immer, Seite 2 (Stärken /
+   * nächste Schritte, PB.feedback) nur, wenn dort ein Punkt steht. Jede
+   * Seite bekommt ihren eigenen größten passenden Maßstab.
    * @param {object} project
    * @param {{bonus?:boolean}} [options] siehe buildReport
-   * @returns {{doc, scale:number, bottom:number, fits:boolean}}
+   * @returns {{doc, scale:number, bottom:number, fits:boolean, pages:number, feedbackScale:number|null}}
+   *   `scale`/`bottom` gelten für Seite 1, `fits` für alle Seiten
    */
   function fit(project, options = {}) {
     const ev = PB.evaluate(project);
-    let result = null;
-    for (let s = 1; s >= MIN_SCALE - 1e-9; s -= SCALE_STEP) {
-      result = Object.assign(render(project, ev, s, options), { scale: s });
-      if (result.bottom <= result.limit) return Object.assign(result, { fits: true });
+    const drawFirst = (doc, s) => drawFirstPage(doc, project, ev, s, options);
+    const drawSecond = (doc, s) => PB.feedback.drawPage(doc, project, s);
+    const first = fitScale(drawFirst);
+    const second = PB.feedback.hasItems(project) ? fitScale(drawSecond) : null;
+    const doc = PB.pdf.create();
+    doc.addPage();
+    const { bottom } = drawFirst(doc, first.scale);
+    if (second) {
+      doc.addPage();
+      drawSecond(doc, second.scale);
     }
-    return Object.assign(result, { fits: false });
+    return { doc, scale: first.scale, bottom, fits: first.fits && (!second || second.fits),
+      pages: second ? 2 : 1, feedbackScale: second ? second.scale : null };
   }
 
   /**
-   * Komplette (einseitige) PDF eines Projekts als Uint8Array.
+   * Komplette PDF eines Projekts (eine Seite, mit Listen zwei) als Uint8Array.
    * @param {object} project
    * @param {{bonus?:boolean}} [options] `bonus`: Projektnote eine Stufe
    *   schlechter plus "+ 1 Bonuspunkt" und Erklärung (Sammelexport-Option)

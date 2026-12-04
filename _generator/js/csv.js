@@ -49,6 +49,13 @@
       }
     }
     cols.push({ code: "AP-Text", header: "AP-Text Rückmeldung Arbeitsprozess", get: (p) => PB.processText.fullText(p) });
+    // Seite 2: Überschrift gilt für alle Projekte, steht aber in jeder Zeile (übersteht Sortieren in Excel).
+    cols.push({ code: "FB-Titel", header: "FB-Titel Überschrift Seite 2 (gilt für alle Projekte)",
+      get: () => PB.state.state.feedbackTitle, set: (p, v) => (p._feedbackTitle = v.trim()) });
+    for (const list of PB.feedback.LISTS) {
+      cols.push({ code: "FB." + list.id, header: `FB.${list.id} ${list.title} (Seite 2, ein Punkt je Zeile)`,
+        get: (p) => p.feedback[list.id] || "", set: (p, v) => setKey(p.feedback, list.id, v.trim() ? v : null) });
+    }
     const codes = new Set(cols.map((c) => c.code));
     for (const key of PB.state.legacyObsKeys()) {
       if (!codes.has("AP." + key)) cols.push({ code: "AP." + key, set: (p, v) => setKey(p.obs, key, v.trim() !== "" || null) });
@@ -149,24 +156,30 @@
    * ".m"-Spalte angekreuzt ist oder sie vom Vorschlag abweicht (z. B. in
    * Excel geändert); sonst wird sie wieder zur Vorschlagsnote, damit
    * Änderungen an den Anzeichen weiter wirken.
-   * @returns {{projects:Object[], unknown:string[]}} unbekannte Spaltencodes zur Info
+   * Die Seite-2-Überschrift steht in jeder Zeile; es gilt der erste nicht
+   * leere Wert (leer = CSV ohne Überschrift, die bisherige bleibt).
+   * @returns {{projects:Object[], unknown:string[], feedbackTitle:string}}
+   *   `unknown` = unbekannte Spaltencodes zur Info
    */
   function importCsv(text) {
     const rows = parseRows(text);
-    if (!rows.length) return { projects: [], unknown: [] };
+    if (!rows.length) return { projects: [], unknown: [], feedbackTitle: "" };
     const byCode = new Map(columns().map((c) => [c.code, c]));
     const header = rows[0].map((h) => h.trim().split(" ")[0]);
     const unknown = header.filter((code) => code && !byCode.has(code));
+    let feedbackTitle = "";
     const projects = rows.slice(1).map((cells) => {
-      const project = Object.assign(PB.state.blankProject(), { _manual: new Set() });
+      const project = Object.assign(PB.state.blankProject(), { _manual: new Set(), _feedbackTitle: "" });
       header.forEach((code, i) => {
         const col = byCode.get(code);
         if (col && col.set) col.set(project, cells[i] === undefined ? "" : cells[i]);
       });
+      feedbackTitle = feedbackTitle || project._feedbackTitle;
+      delete project._feedbackTitle;
       dropManualEqualToSuggestion(project);
       return PB.state.normalize(project);
     });
-    return { projects, unknown };
+    return { projects, unknown, feedbackTitle };
   }
 
   /** Entfernt geladene Noten, die nur den Vorschlag wiederholen und nicht als manuell markiert sind. */

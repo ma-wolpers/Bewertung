@@ -148,6 +148,13 @@ main { flex: 1; overflow-y: auto; padding: 14px 18px 120px; }
   padding: 3px 8px; border: 1px dashed var(--line); border-radius: 6px; background: transparent;
 }
 .core-note:not(:placeholder-shown) { border-style: solid; background: #fffdf5; }
+.feedback-block { margin-top: 8px; }
+.feedback-label { display: block; font-weight: 600; margin: 0 6px 3px; }
+.feedback-list {
+  display: block; width: calc(100% - 12px); margin: 0 6px; font: inherit; font-size: 13px; line-height: 1.45;
+  padding: 5px 8px; border: 1px dashed var(--line); border-radius: 6px; background: transparent; resize: vertical;
+}
+.feedback-list:not(:placeholder-shown) { border-style: solid; background: #fffdf5; }
 .level-hint { color: var(--muted); font-size: 12px; padding: 0 6px 2px 20px; min-height: 16px; }
 .preview {
   margin-top: 8px; padding: 8px 10px; border-radius: 6px; background: #f7f9fc; border: 1px dashed var(--line);
@@ -368,7 +375,12 @@ main { flex: 1; overflow-y: auto; padding: 14px 18px 120px; }
  *     cores: { "B1.K1": 2 },         // nur MANUELLE Noten; fehlend = Vorschlag gilt
  *     notes: { "B1.K1": "…" },       // Freitext je Kernkompetenz (PDF: unter den Stärken)
  *     proc:  { "selbst": 4 },        // Arbeitsprozess-Stufen (nur für den Text)
- *     obs:   { "selbst.fragen": 1, "orga.zeit": -1 } }  // +1 positiv, −1 negativ, fehlend = nicht erwähnt
+ *     obs:   { "selbst.fragen": 1, "orga.zeit": -1 },  // +1 positiv, −1 negativ, fehlend = nicht erwähnt
+ *     feedback: { "staerken": "…\n…" } }  // Rohtext je Liste von Seite 2, ein Punkt je Zeile (feedback.js)
+ *
+ * Neben den Projekten steht `feedbackTitle`: die Überschrift von Seite 2,
+ * EINE für alle Projekte (leer = feedback.DEFAULT_TITLE). Sie wird mit den
+ * Projekten zwischengespeichert und steht in jeder CSV-Zeile (Spalte FB-Titel).
  *
  * Altformat (bis 2026-11-22): obs waren einzelne Häkchen `{ "selbst.gewartet": true }`.
  * `migrateObs` überträgt sie über die `legacy`-Angaben in arbeitsprozess.json
@@ -388,7 +400,7 @@ main { flex: 1; overflow-y: auto; padding: 14px 18px 120px; }
 
   const STORAGE_KEY = "projektbewertung:" + PB.catalog.source;
   const listeners = [];
-  const state = { projects: [], current: -1 };
+  const state = { projects: [], current: -1, feedbackTitle: "" };
 
   /** Alle Kernkompetenzen in Katalogreihenfolge, je mit ihrem Bereich. */
   function allCores() {
@@ -399,7 +411,7 @@ main { flex: 1; overflow-y: auto; padding: 14px 18px 120px; }
   function blankProject() {
     return {
       id: "p" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
-      name: "", members: "", ind: {}, cores: {}, notes: {}, proc: {}, obs: {},
+      name: "", members: "", ind: {}, cores: {}, notes: {}, proc: {}, obs: {}, feedback: {},
     };
   }
 
@@ -475,10 +487,14 @@ main { flex: 1; overflow-y: auto; padding: 14px 18px 120px; }
     }
   }
 
-  /** Lädt den Zwischenspeicher; ohne gültige Daten startet ein leeres Projekt. */
+  /**
+   * Lädt den Zwischenspeicher; ohne gültige Daten startet ein leeres Projekt.
+   * Die Seite-2-Überschrift wird auch übernommen, wenn keine Projekte gespeichert sind.
+   */
   function restore() {
     try {
       const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "null");
+      if (saved && typeof saved.feedbackTitle === "string") state.feedbackTitle = saved.feedbackTitle;
       if (saved && Array.isArray(saved.projects) && saved.projects.length) {
         state.projects = saved.projects.map(normalize);
         state.current = Math.min(Math.max(0, saved.current | 0), state.projects.length - 1);
@@ -519,8 +535,14 @@ main { flex: 1; overflow-y: auto; padding: 14px 18px 120px; }
     changed("list");
   }
 
-  /** Ersetzt alle Projekte (CSV-Import). */
-  function replaceProjects(projects) {
+  /**
+   * Ersetzt alle Projekte (CSV-Import).
+   * @param {object[]} projects neue Projekte (leer = ein leeres Projekt)
+   * @param {string} [feedbackTitle] Seite-2-Überschrift aus der CSV; leer
+   *   oder fehlend (alte CSV ohne Spalte) = bisherige Überschrift behalten
+   */
+  function replaceProjects(projects, feedbackTitle) {
+    if (feedbackTitle) state.feedbackTitle = feedbackTitle;
     state.projects = projects.length ? projects.map(normalize) : [blankProject()];
     state.current = 0;
     changed("list");
@@ -528,7 +550,7 @@ main { flex: 1; overflow-y: auto; padding: 14px 18px 120px; }
 
   /**
    * Ändert ein Feld des aktuellen Projekts.
-   * @param {string} bucket "name" | "members" | "ind" | "cores" | "notes" | "proc" | "obs"
+   * @param {string} bucket "name" | "members" | "ind" | "cores" | "notes" | "proc" | "obs" | "feedback"
    * @param {string|null} key Schlüssel innerhalb des Buckets (bei Textfeldern null)
    * @param {*} value null/undefined/false/0/"" löscht den Eintrag
    */
@@ -544,6 +566,16 @@ main { flex: 1; overflow-y: auto; padding: 14px 18px 120px; }
     changed("value");
   }
 
+  /**
+   * Setzt die Überschrift von Seite 2 – gilt für alle Projekte, daher kein
+   * Projektfeld und kein `update()`. Wird wie jede Änderung zwischengespeichert.
+   * @param {string} text eingegebener Text (ungekürzt; leer = Standardüberschrift)
+   */
+  function setFeedbackTitle(text) {
+    state.feedbackTitle = text;
+    changed("value");
+  }
+
   /** Registriert einen Beobachter `fn(kind)` mit kind ∈ value | select | list. */
   function onChange(fn) {
     listeners.push(fn);
@@ -551,7 +583,7 @@ main { flex: 1; overflow-y: auto; padding: 14px 18px 120px; }
 
   PB.state = {
     state, allCores, blankProject, restore, current, select, addProject, removeProject,
-    replaceProjects, update, onChange, normalize, displayName, readPref, writePref,
+    replaceProjects, update, setFeedbackTitle, onChange, normalize, displayName, readPref, writePref,
     legacyObsKeys: () => Array.from(LEGACY_OBS.keys()),
   };
 })(window.PB = window.PB || {});
@@ -737,6 +769,13 @@ main { flex: 1; overflow-y: auto; padding: 14px 18px 120px; }
       }
     }
     cols.push({ code: "AP-Text", header: "AP-Text Rückmeldung Arbeitsprozess", get: (p) => PB.processText.fullText(p) });
+    // Seite 2: Überschrift gilt für alle Projekte, steht aber in jeder Zeile (übersteht Sortieren in Excel).
+    cols.push({ code: "FB-Titel", header: "FB-Titel Überschrift Seite 2 (gilt für alle Projekte)",
+      get: () => PB.state.state.feedbackTitle, set: (p, v) => (p._feedbackTitle = v.trim()) });
+    for (const list of PB.feedback.LISTS) {
+      cols.push({ code: "FB." + list.id, header: `FB.${list.id} ${list.title} (Seite 2, ein Punkt je Zeile)`,
+        get: (p) => p.feedback[list.id] || "", set: (p, v) => setKey(p.feedback, list.id, v.trim() ? v : null) });
+    }
     const codes = new Set(cols.map((c) => c.code));
     for (const key of PB.state.legacyObsKeys()) {
       if (!codes.has("AP." + key)) cols.push({ code: "AP." + key, set: (p, v) => setKey(p.obs, key, v.trim() !== "" || null) });
@@ -837,24 +876,30 @@ main { flex: 1; overflow-y: auto; padding: 14px 18px 120px; }
    * ".m"-Spalte angekreuzt ist oder sie vom Vorschlag abweicht (z. B. in
    * Excel geändert); sonst wird sie wieder zur Vorschlagsnote, damit
    * Änderungen an den Anzeichen weiter wirken.
-   * @returns {{projects:Object[], unknown:string[]}} unbekannte Spaltencodes zur Info
+   * Die Seite-2-Überschrift steht in jeder Zeile; es gilt der erste nicht
+   * leere Wert (leer = CSV ohne Überschrift, die bisherige bleibt).
+   * @returns {{projects:Object[], unknown:string[], feedbackTitle:string}}
+   *   `unknown` = unbekannte Spaltencodes zur Info
    */
   function importCsv(text) {
     const rows = parseRows(text);
-    if (!rows.length) return { projects: [], unknown: [] };
+    if (!rows.length) return { projects: [], unknown: [], feedbackTitle: "" };
     const byCode = new Map(columns().map((c) => [c.code, c]));
     const header = rows[0].map((h) => h.trim().split(" ")[0]);
     const unknown = header.filter((code) => code && !byCode.has(code));
+    let feedbackTitle = "";
     const projects = rows.slice(1).map((cells) => {
-      const project = Object.assign(PB.state.blankProject(), { _manual: new Set() });
+      const project = Object.assign(PB.state.blankProject(), { _manual: new Set(), _feedbackTitle: "" });
       header.forEach((code, i) => {
         const col = byCode.get(code);
         if (col && col.set) col.set(project, cells[i] === undefined ? "" : cells[i]);
       });
+      feedbackTitle = feedbackTitle || project._feedbackTitle;
+      delete project._feedbackTitle;
       dropManualEqualToSuggestion(project);
       return PB.state.normalize(project);
     });
-    return { projects, unknown };
+    return { projects, unknown, feedbackTitle };
   }
 
   /** Entfernt geladene Noten, die nur den Vorschlag wiederholen und nicht als manuell markiert sind. */
@@ -1146,19 +1191,151 @@ main { flex: 1; overflow-y: auto; padding: 14px 18px 120px; }
 
 ;
 /**
- * Layout der Rückmelde-PDF für ein Projekt – immer genau EINE A4-Seite.
+ * Seite 2 der Rückmelde-PDF: zwei unnummerierte Listen je Projekt
+ * („Eure Stärken“, „Eure nächsten Schritte“) unter einer Überschrift, die
+ * für ALLE Projekte gilt (`PB.state.state.feedbackTitle`).
  *
- * Aufbau: Kopf (Projekt, Beteiligte, Projektnote nur als Note mit Tendenz)
+ * Eingabe: je Liste ein mehrzeiliges Textfeld, ein Punkt je Zeile;
+ * `project.feedback[id]` hält den Rohtext (so geht beim Tippen und in der
+ * CSV nichts verloren). `items()` ist die eine Stelle, die daraus Punkte
+ * macht. Enthält keine Liste einen Punkt, gibt es keine zweite Seite.
+ *
+ * Seitenaufbau: Projektname · Beteiligte klein oben (ein loses Blatt bleibt
+ * zuzuordnen) → Überschrift → je nicht leerer Liste ein Band mit ihrem Titel
+ * und darunter die Punkte mit hängendem Einzug. Kopf und Überschrift haben
+ * feste Größe, die Listen werden mit dem Maßstab `s` gezeichnet; welcher
+ * Maßstab passt, entscheidet `PB.report.fit`.
+ *
+ * GRENZE: Es gibt keine dritte Seite. Bis zum kleinsten Maßstab (0,5) passen
+ * rund 60 Punkte normaler Länge (Selbsttest: 2 × 12 lange Punkte → Maßstab
+ * 0,76); bei noch mehr liefe der Rest über den Seitenrand (`fit().fits` = false).
+ */
+(function (PB) {
+  "use strict";
+
+  const { MARGIN, BOTTOM, CONTENT_W, ACCENT, LIGHT, GRAY, TEXT_DARK } = PB.pdfStyle;
+
+  /**
+   * Die beiden Listen in Seitenreihenfolge. `id` = Schlüssel in
+   * project.feedback und CSV-Code "FB.<id>" (stabil halten, sonst passen
+   * gespeicherte CSVs nicht mehr), `title` = Überschrift im Bogen und im PDF.
+   */
+  const LISTS = [
+    { id: "staerken", title: "Eure Stärken" },
+    { id: "schritte", title: "Eure nächsten Schritte" },
+  ];
+  /** Überschrift von Seite 2, solange keine eigene eingetragen ist (zugleich Platzhalter im Bogen). */
+  const DEFAULT_TITLE = "Rückmeldung zur Präsentation";
+  /** Schriftgröße (pt) und Zeilenabstand (mm) der Listenpunkte bei s = 1. */
+  const ITEM_SIZE = 11;
+  const ITEM_LINE_H = 5;
+  /** Abstand des Punkttextes vom Aufzählungszeichen (mm, hängender Einzug). */
+  const BULLET_INDENT = 5;
+  /** Schriftgröße (pt) und Zeilenabstand (mm) der Überschrift (fest, wird nie verkleinert). */
+  const TITLE_SIZE = 18;
+  const TITLE_LINE_H = 7.6;
+
+  /**
+   * Listenpunkte einer Liste: eine Zeile = ein Punkt. Leerzeilen entfallen,
+   * ein mitkopiertes Aufzählungszeichen am Zeilenanfang („- “, „– “, „• “,
+   * „* “ – jeweils mit Leerzeichen danach) wird entfernt, damit es im PDF
+   * nicht doppelt erscheint. "-3 Leben" bleibt dagegen unverändert.
+   * @param {object} project Projekt mit `feedback` (fehlend = leer)
+   * @param {string} id eine der LISTS-IDs
+   * @returns {string[]} bereinigte Punkte in Eingabereihenfolge
+   */
+  function items(project, id) {
+    return String((project.feedback || {})[id] || "").split(/\r?\n/)
+      .map((line) => line.replace(/^\s*[-–•*]\s+/, "").trim())
+      .filter(Boolean);
+  }
+
+  /**
+   * Bekommt dieses Projekt eine zweite Seite? Genau dann, wenn mindestens
+   * eine Liste einen Punkt enthält (Leerzeilen allein zählen nicht).
+   */
+  function hasItems(project) {
+    return LISTS.some((list) => items(project, list.id).length > 0);
+  }
+
+  /** Gültige Überschrift von Seite 2: die eingetragene oder DEFAULT_TITLE. */
+  function title() {
+    return (PB.state.state.feedbackTitle || "").trim() || DEFAULT_TITLE;
+  }
+
+  /**
+   * Eine Liste (Maßstab s): helles Band mit dem Listentitel, darunter die
+   * Punkte mit „•“ und hängendem Einzug (Folgezeilen bündig zum Text).
+   * @returns {number} y unter der Liste (mm)
+   */
+  function drawList(doc, heading, points, y, s) {
+    const size = ITEM_SIZE * s;
+    const textX = MARGIN + 2 + BULLET_INDENT;
+    y += 2 * s;
+    doc.rect(MARGIN, y - 5.2 * s, CONTENT_W, 7.6 * s, { fill: LIGHT, stroke: null });
+    doc.text(MARGIN + 2, y, heading, { size: 12 * s, bold: true, color: ACCENT });
+    y += 8 * s;
+    for (const point of points) {
+      doc.wrapRuns([{ t: point, b: false }], CONTENT_W - 2 - BULLET_INDENT, size).forEach((lineRuns, i) => {
+        if (i === 0) doc.text(MARGIN + 2, y, "•", { size, bold: true, color: ACCENT });
+        doc.drawRunLine(textX, y, lineRuns, size, TEXT_DARK);
+        y += ITEM_LINE_H * s;
+      });
+      y += 1.6 * s;
+    }
+    return y + 5 * s;
+  }
+
+  /**
+   * Zeichnet Seite 2 auf die aktuelle Seite von `doc` (die Seite legt der
+   * Aufrufer an). Leere Listen entfallen samt Band.
+   * @param {object} doc Dokument aus PB.pdf.create()
+   * @param {object} project das Projekt
+   * @param {number} s Maßstab der Listen (1 … report.MIN_SCALE)
+   * @returns {{bottom:number, limit:number}} Unterkante des Inhalts und
+   *   erlaubte Unterkante (für report.fitScale)
+   */
+  function drawPage(doc, project, s) {
+    let y = MARGIN + 3;
+    const who = [PB.state.displayName(project), project.members].filter(Boolean).join(" · ");
+    doc.wrapRuns([{ t: who, b: false }], CONTENT_W, 9).forEach((lineRuns) => {
+      doc.drawRunLine(MARGIN, y, lineRuns, 9, GRAY);
+      y += 4;
+    });
+    y += 7;
+    doc.wrapRuns([{ t: title(), b: true }], CONTENT_W, TITLE_SIZE).forEach((lineRuns) => {
+      doc.drawRunLine(MARGIN, y, lineRuns, TITLE_SIZE, ACCENT);
+      y += TITLE_LINE_H;
+    });
+    y += 4;
+    for (const list of LISTS) {
+      const points = items(project, list.id);
+      if (points.length) y = drawList(doc, list.title, points, y, s);
+    }
+    return { bottom: y, limit: BOTTOM };
+  }
+
+  PB.feedback = { LISTS, DEFAULT_TITLE, items, hasItems, title, drawPage };
+})(window.PB = window.PB || {});
+
+;
+/**
+ * Layout der Rückmelde-PDF für ein Projekt: Seite 1 (Bewertung) ist immer
+ * genau EINE A4-Seite; Seite 2 (Listen „Eure Stärken“ / „Eure nächsten
+ * Schritte“, gezeichnet von feedback.js) kommt nur hinzu, wenn dort etwas steht.
+ *
+ * Aufbau Seite 1: Kopf (Projekt, Beteiligte, Projektnote nur als Note mit Tendenz)
  * → Spinnennetz +
  * Bereichstabelle → je Bereich die Kernkompetenzen mit Note und darunter
  * kompakt ihre Stärken (Anzeichen ab Stufe 3) und darunter der optionale
  * Freitext zur Kernkompetenz → Arbeitsprozess (nur Text) → optional die
  * Bonus-Fußzeile am Seitenende (Sammelexport-Option, Note eine Stufe tiefer).
  *
- * Ein-Seiten-Garantie: Kopf und Übersicht haben feste Größe; der fließende
- * Teil (Details + Arbeitsprozess) wird mit einem Maßstab `s` gezeichnet.
- * `fit()` probiert s = 1, 0,96, … und nimmt den größten Maßstab, bei dem
- * der Inhalt über BOTTOM endet – es gibt keine Seitenumbrüche.
+ * Ein-Seiten-Garantie je Seite: Kopf und Übersicht haben feste Größe; der
+ * fließende Teil (Details + Arbeitsprozess bzw. die Listen) wird mit einem
+ * Maßstab `s` gezeichnet. `fitScale()` probiert s = 1, 0,96, … und nimmt den
+ * größten Maßstab, bei dem der Inhalt über der Grenze endet – es gibt keine
+ * automatischen Seitenumbrüche.
  */
 (function (PB) {
   "use strict";
@@ -1351,14 +1528,12 @@ main { flex: 1; overflow-y: auto; padding: 14px 18px 120px; }
   }
 
   /**
-   * Zeichnet die Seite mit Maßstab `s` und Exportoptionen.
-   * @returns {{doc, bottom:number, limit:number}} `bottom` = Unterkante des
+   * Zeichnet Seite 1 (Bewertung) mit Maßstab `s` auf die aktuelle Seite von `doc`.
+   * @returns {{bottom:number, limit:number}} `bottom` = Unterkante des
    *   Inhalts, `limit` = erlaubte Unterkante (BOTTOM, mit Bonus-Fußzeile
    *   knapp über deren Linie)
    */
-  function render(project, ev, s, options) {
-    const doc = PB.pdf.create();
-    doc.addPage();
+  function drawFirstPage(doc, project, ev, s, options) {
     const ctx = { doc, y: MARGIN, s };
     drawHeader(ctx, project, ev, options);
     drawOverview(ctx, ev);
@@ -1366,27 +1541,57 @@ main { flex: 1; overflow-y: auto; padding: 14px 18px 120px; }
     PB.catalog.areas.forEach((area) => drawArea(ctx, area, project, ev));
     drawProcess(ctx, project);
     const limit = hasBonus(ev, options) ? drawBonusFooter(doc) - 3 : BOTTOM;
-    return { doc, bottom: ctx.y, limit };
+    return { bottom: ctx.y, limit };
   }
 
   /**
-   * Größter Maßstab (1 … MIN_SCALE), bei dem alles auf eine Seite passt.
+   * Größter Maßstab (1, 1 − SCALE_STEP, … MIN_SCALE), bei dem EINE Seite
+   * passt. Probiert auf Wegwerf-Dokumenten, damit jede Seite unabhängig
+   * eingepasst wird (lange Listen auf Seite 2 verkleinern Seite 1 nicht).
+   * @param {(doc:object, s:number) => {bottom:number, limit:number}} draw
+   *   zeichnet die Seite auf die aktuelle Seite von `doc`
+   * @returns {{scale:number, fits:boolean}} passt nichts, der kleinste Maßstab mit fits = false
+   */
+  function fitScale(draw) {
+    let last = 1;
+    for (let s = 1; s >= MIN_SCALE - 1e-9; s -= SCALE_STEP) {
+      const doc = PB.pdf.create();
+      doc.addPage();
+      const { bottom, limit } = draw(doc, s);
+      if (bottom <= limit) return { scale: s, fits: true };
+      last = s;
+    }
+    return { scale: last, fits: false };
+  }
+
+  /**
+   * Rückmelde-PDF eines Projekts: Seite 1 immer, Seite 2 (Stärken /
+   * nächste Schritte, PB.feedback) nur, wenn dort ein Punkt steht. Jede
+   * Seite bekommt ihren eigenen größten passenden Maßstab.
    * @param {object} project
    * @param {{bonus?:boolean}} [options] siehe buildReport
-   * @returns {{doc, scale:number, bottom:number, fits:boolean}}
+   * @returns {{doc, scale:number, bottom:number, fits:boolean, pages:number, feedbackScale:number|null}}
+   *   `scale`/`bottom` gelten für Seite 1, `fits` für alle Seiten
    */
   function fit(project, options = {}) {
     const ev = PB.evaluate(project);
-    let result = null;
-    for (let s = 1; s >= MIN_SCALE - 1e-9; s -= SCALE_STEP) {
-      result = Object.assign(render(project, ev, s, options), { scale: s });
-      if (result.bottom <= result.limit) return Object.assign(result, { fits: true });
+    const drawFirst = (doc, s) => drawFirstPage(doc, project, ev, s, options);
+    const drawSecond = (doc, s) => PB.feedback.drawPage(doc, project, s);
+    const first = fitScale(drawFirst);
+    const second = PB.feedback.hasItems(project) ? fitScale(drawSecond) : null;
+    const doc = PB.pdf.create();
+    doc.addPage();
+    const { bottom } = drawFirst(doc, first.scale);
+    if (second) {
+      doc.addPage();
+      drawSecond(doc, second.scale);
     }
-    return Object.assign(result, { fits: false });
+    return { doc, scale: first.scale, bottom, fits: first.fits && (!second || second.fits),
+      pages: second ? 2 : 1, feedbackScale: second ? second.scale : null };
   }
 
   /**
-   * Komplette (einseitige) PDF eines Projekts als Uint8Array.
+   * Komplette PDF eines Projekts (eine Seite, mit Listen zwei) als Uint8Array.
    * @param {object} project
    * @param {{bonus?:boolean}} [options] `bonus`: Projektnote eine Stufe
    *   schlechter plus "+ 1 Bonuspunkt" und Erklärung (Sammelexport-Option)
@@ -1729,10 +1934,13 @@ main { flex: 1; overflow-y: auto; padding: 14px 18px 120px; }
  * aktualisiert danach nur noch Werte (refresh), z. B. beim Projektwechsel.
  *
  * Jede bedienbare Stelle ist ein "Stop" (Klasse `stop`) mit
- *   data-kind: text | note | ind | core | proc | obs
- *   data-key:  Katalog-/Daten-ID (bei text: "name" oder "members")
+ *   data-kind: text | note | ind | core | proc | obs | list
+ *   data-key:  Katalog-/Daten-ID (bei text: "name" oder "members", bei list: feedback.LISTS-ID)
  * Die DOM-Reihenfolge der Stops ist die Reihenfolge für ↑/↓: erst die
- * Anzeichen, dann die Note der Kernkompetenz, dann ihr Freitext (note).
+ * Anzeichen, dann die Note der Kernkompetenz, dann ihr Freitext (note);
+ * am Ende die beiden Listen für Seite 2 (list, mehrzeilig).
+ * Die Seite-2-Überschrift (#feedback-title) gilt für alle Projekte und ist
+ * deshalb kein Stop (Bild ↑/↓ „gleiche Stelle“ betrifft nur Projektfelder).
  */
 (function (PB) {
   "use strict";
@@ -1740,9 +1948,15 @@ main { flex: 1; overflow-y: auto; padding: 14px 18px 120px; }
   const G = PB.grades;
 
   /** Stop-Art → Feld im Projekt (die eine Zuordnung, auch für ui_keys). */
-  const BUCKET = { text: null, note: "notes", ind: "ind", core: "cores", proc: "proc", obs: "obs" };
+  const BUCKET = { text: null, note: "notes", ind: "ind", core: "cores", proc: "proc", obs: "obs", list: "feedback" };
   /** Stop-Arten, die Eingabefelder sind (Tasten gehen an den Text). */
-  const TEXT_KINDS = new Set(["text", "note"]);
+  const TEXT_KINDS = new Set(["text", "note", "list"]);
+  /**
+   * Freitext-Stops: Automatisches Weiterspringen nach einer Ziffer überspringt
+   * sie (die nächste Ziffer soll kein Text werden), der Fokus setzt den Cursor
+   * ans Ende (ergänzen statt überschreiben).
+   */
+  const FREE_TEXT_KINDS = new Set(["note", "list"]);
   /** Chips einer Beobachtung: − links, + rechts (passend zu ← / →); `sentence` = Feld in arbeitsprozess.json. */
   const SIGN_CHIPS = [{ value: -1, text: "−", sentence: "minus" }, { value: 1, text: "+", sentence: "plus" }];
 
@@ -1830,10 +2044,27 @@ main { flex: 1; overflow-y: auto; padding: 14px 18px 120px; }
       dims, el("div.preview", { id: "process-preview" }));
   }
 
+  /**
+   * Karte Seite 2: Überschrift (eine für alle Projekte, kein Stop) und je
+   * Liste aus PB.feedback.LISTS ein mehrzeiliges Feld – ein Punkt je Zeile.
+   * Ohne Punkt in beiden Listen hat die PDF dieses Projekts keine Seite 2.
+   */
+  function feedbackCard() {
+    const meta = el("span.area-meta", {}, "nur im PDF, wenn eine Liste etwas enthält");
+    const titleRow = el("div.fields", {}, el("label", { for: "feedback-title" }, "Überschrift (alle)"),
+      el("input", { type: "text", id: "feedback-title", autocomplete: "off",
+        placeholder: PB.feedback.DEFAULT_TITLE, title: "Gilt für alle Projekte" }));
+    const lists = PB.feedback.LISTS.map((list) => el("div.feedback-block", {},
+      el("label.feedback-label", { for: "fb-" + list.id }, list.title),
+      el("textarea.stop.feedback-list", { id: "fb-" + list.id, rows: "4", "data-kind": "list", "data-key": list.id,
+        placeholder: "Ein Punkt je Zeile (Enter = neuer Punkt, ↓ in der letzten Zeile = weiter)" })));
+    return el("section.card", {}, el("h2", {}, "Seite 2: Stärken und nächste Schritte", meta), titleRow, lists);
+  }
+
   /** Baut den ganzen Bogen in <main id="form">. */
   function build() {
     const form = document.getElementById("form");
-    form.replaceChildren(projectCard(), ...PB.catalog.areas.map(areaCard), processCard());
+    form.replaceChildren(projectCard(), ...PB.catalog.areas.map(areaCard), processCard(), feedbackCard());
   }
 
   /** Alle Stops in Navigationsreihenfolge. */
@@ -1897,10 +2128,12 @@ main { flex: 1; overflow-y: auto; padding: 14px 18px 120px; }
     });
     document.getElementById("process-preview").textContent = PB.processText.fullText(project);
     document.getElementById("process-grade").textContent = "Note " + processGradeText(ev.process);
+    const title = document.getElementById("feedback-title");
+    if (title.value !== PB.state.state.feedbackTitle) title.value = PB.state.state.feedbackTitle;
     PB.sidebar.render(ev);
   }
 
-  PB.ui = { BUCKET, TEXT_KINDS, el, build, stops, valueOf, refresh, processGradeText };
+  PB.ui = { BUCKET, TEXT_KINDS, FREE_TEXT_KINDS, el, build, stops, valueOf, refresh, processGradeText };
 })(window.PB = window.PB || {});
 
 ;
@@ -2041,8 +2274,10 @@ main { flex: 1; overflow-y: auto; padding: 14px 18px 120px; }
  *   + / −           Beobachtung positiv / negativ und weiterspringen
  *   ⌫ / Entf / 0    Wert leeren (Note: zurück zum Vorschlag)
  *   Leertaste       bei Noten: Vorschlag übernehmen + weiter
- * Automatisches Weiterspringen überspringt Freitextfelder (note), damit die
- * nächste Ziffer nicht als Text landet; ↑ / ↓ / Enter erreichen sie.
+ * Automatisches Weiterspringen überspringt Freitextfelder (note, list), damit
+ * die nächste Ziffer nicht als Text landet; ↑ / ↓ / Enter erreichen sie.
+ * In den mehrzeiligen Listen (list) ist Enter ein neuer Punkt; ↑ / ↓
+ * verlassen das Feld erst in der ersten bzw. letzten Zeile.
  *   Bild ↑ / ↓      Projekt wechseln, Fokus bleibt an derselben Stelle
  *   Alt+N neu · Alt+L Spalte aus/ein · Alt+U Übersichts-PDF · Esc Projektliste (blendet sie ggf. ein)
  *   Strg+S/O/P speichern/laden/ZIP
@@ -2088,8 +2323,8 @@ main { flex: 1; overflow-y: auto; padding: 14px 18px 120px; }
     if (!target) return;
     target.focus({ preventScroll: true });
     target.scrollIntoView({ block: "nearest" });
-    // Name/Beteiligte: markieren (Überschreiben); Freitext: Cursor ans Ende (Ergänzen).
-    if (target.dataset.kind === "note") target.setSelectionRange(target.value.length, target.value.length);
+    // Name/Beteiligte: markieren (Überschreiben); Freitext/Listen: Cursor ans Ende (Ergänzen).
+    if (PB.ui.FREE_TEXT_KINDS.has(target.dataset.kind)) target.setSelectionRange(target.value.length, target.value.length);
     else if (target.select) target.select();
   }
 
@@ -2098,12 +2333,17 @@ main { flex: 1; overflow-y: auto; padding: 14px 18px 120px; }
     focusStop(PB.ui.stops().indexOf(stop) + delta);
   }
 
-  /** Nach dem Setzen eines Werts weiter – zum nächsten Stop, der kein Freitextfeld ist. */
+  /**
+   * Nach dem Setzen eines Werts weiter – zum nächsten Stop, der kein
+   * Freitextfeld ist. Folgen nur noch Freitextfelder (nach der letzten
+   * Beobachtung stehen die Listen von Seite 2), bleibt der Fokus stehen,
+   * damit die nächste Taste nicht als Text in einer Liste landet.
+   */
   function advance(stop) {
     const all = PB.ui.stops();
-    let index = all.indexOf(stop) + 1;
-    while (index < all.length - 1 && all[index].dataset.kind === "note") index += 1;
-    focusStop(index);
+    const start = all.indexOf(stop);
+    const next = all.findIndex((s, i) => i > start && !PB.ui.FREE_TEXT_KINDS.has(s.dataset.kind));
+    focusStop(next >= 0 ? next : start);
   }
 
   /** Projekt wechseln und den Fokus an derselben Bogenstelle halten. */
@@ -2119,10 +2359,26 @@ main { flex: 1; overflow-y: auto; padding: 14px 18px 120px; }
     focusStop(0);
   }
 
+  /**
+   * Verlässt diese Taste ein mehrzeiliges Listenfeld? ↓ nur, wenn nach dem
+   * Cursor kein Zeilenumbruch mehr kommt (letzte Zeile), ↑ nur in der ersten
+   * Zeile; Enter nie (neuer Punkt). Gezählt werden echte Zeilen, nicht
+   * Umbrüche durch die Feldbreite.
+   * @param {KeyboardEvent} event
+   * @param {HTMLTextAreaElement} area das Listenfeld
+   * @returns {boolean} true = Navigation wie bei anderen Stops
+   */
+  function leavesList(event, area) {
+    if (event.key === "ArrowDown") return !area.value.slice(area.selectionEnd).includes("\n");
+    if (event.key === "ArrowUp") return !area.value.slice(0, area.selectionStart).includes("\n");
+    return false;
+  }
+
   /** Tasten auf einem Stop. @returns {boolean} true = behandelt */
   function handleStopKey(event, stop) {
     const kind = stop.dataset.kind;
     const key = event.key;
+    if (kind === "list" && !leavesList(event, stop)) return false;
     if (key === "ArrowDown" || (key === "Enter" && !event.shiftKey)) return move(stop, 1), true;
     if (key === "ArrowUp" || (key === "Enter" && event.shiftKey)) return move(stop, -1), true;
     if (PB.ui.TEXT_KINDS.has(kind)) return false;
@@ -2194,12 +2450,17 @@ main { flex: 1; overflow-y: auto; padding: 14px 18px 120px; }
     if (chip) setValue(stop, chip.classList.contains("on") ? null : Number(chip.dataset.value));
   }
 
-  /** Texteingaben (Projektname, Beteiligte, Freitext je Kernkompetenz) direkt übernehmen. */
+  /**
+   * Texteingaben direkt übernehmen: Projektname/Beteiligte (text), Freitext
+   * je Kernkompetenz und Listen für Seite 2 (FREE_TEXT_KINDS, Rohtext) sowie
+   * die Seite-2-Überschrift, die für alle Projekte gilt.
+   */
   function onInput(event) {
     const stop = event.target;
     const kind = stop.dataset && stop.dataset.kind;
-    if (kind === "text") PB.state.update(stop.dataset.key, null, stop.value);
-    else if (kind === "note") setValue(stop, stop.value);
+    if (stop.id === "feedback-title") PB.state.setFeedbackTitle(stop.value);
+    else if (kind === "text") PB.state.update(stop.dataset.key, null, stop.value);
+    else if (PB.ui.FREE_TEXT_KINDS.has(kind)) setValue(stop, stop.value);
   }
 
   /** Handler registrieren. */
@@ -2268,11 +2529,11 @@ main { flex: 1; overflow-y: auto; padding: 14px 18px 120px; }
     event.target.value = "";
     if (!file) return;
     file.text().then((text) => {
-      const { projects, unknown } = PB.csv.importCsv(text);
+      const { projects, unknown, feedbackTitle } = PB.csv.importCsv(text);
       if (!projects.length) return toast("Keine Projekte in der CSV gefunden");
       const hasData = PB.state.state.projects.some((p) => p.name || Object.keys(p.ind).length);
       if (hasData && !window.confirm(`${projects.length} Projekte laden und die aktuellen Bewertungen ersetzen?`)) return;
-      PB.state.replaceProjects(projects);
+      PB.state.replaceProjects(projects, feedbackTitle);
       toast(`${projects.length} Projekte geladen` + (unknown.length ? ` · ${unknown.length} unbekannte Spalten ignoriert` : ""));
     });
   }

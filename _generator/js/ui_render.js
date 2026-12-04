@@ -3,10 +3,13 @@
  * aktualisiert danach nur noch Werte (refresh), z. B. beim Projektwechsel.
  *
  * Jede bedienbare Stelle ist ein "Stop" (Klasse `stop`) mit
- *   data-kind: text | note | ind | core | proc | obs
- *   data-key:  Katalog-/Daten-ID (bei text: "name" oder "members")
+ *   data-kind: text | note | ind | core | proc | obs | list
+ *   data-key:  Katalog-/Daten-ID (bei text: "name" oder "members", bei list: feedback.LISTS-ID)
  * Die DOM-Reihenfolge der Stops ist die Reihenfolge für ↑/↓: erst die
- * Anzeichen, dann die Note der Kernkompetenz, dann ihr Freitext (note).
+ * Anzeichen, dann die Note der Kernkompetenz, dann ihr Freitext (note);
+ * am Ende die beiden Listen für Seite 2 (list, mehrzeilig).
+ * Die Seite-2-Überschrift (#feedback-title) gilt für alle Projekte und ist
+ * deshalb kein Stop (Bild ↑/↓ „gleiche Stelle“ betrifft nur Projektfelder).
  */
 (function (PB) {
   "use strict";
@@ -14,9 +17,15 @@
   const G = PB.grades;
 
   /** Stop-Art → Feld im Projekt (die eine Zuordnung, auch für ui_keys). */
-  const BUCKET = { text: null, note: "notes", ind: "ind", core: "cores", proc: "proc", obs: "obs" };
+  const BUCKET = { text: null, note: "notes", ind: "ind", core: "cores", proc: "proc", obs: "obs", list: "feedback" };
   /** Stop-Arten, die Eingabefelder sind (Tasten gehen an den Text). */
-  const TEXT_KINDS = new Set(["text", "note"]);
+  const TEXT_KINDS = new Set(["text", "note", "list"]);
+  /**
+   * Freitext-Stops: Automatisches Weiterspringen nach einer Ziffer überspringt
+   * sie (die nächste Ziffer soll kein Text werden), der Fokus setzt den Cursor
+   * ans Ende (ergänzen statt überschreiben).
+   */
+  const FREE_TEXT_KINDS = new Set(["note", "list"]);
   /** Chips einer Beobachtung: − links, + rechts (passend zu ← / →); `sentence` = Feld in arbeitsprozess.json. */
   const SIGN_CHIPS = [{ value: -1, text: "−", sentence: "minus" }, { value: 1, text: "+", sentence: "plus" }];
 
@@ -104,10 +113,27 @@
       dims, el("div.preview", { id: "process-preview" }));
   }
 
+  /**
+   * Karte Seite 2: Überschrift (eine für alle Projekte, kein Stop) und je
+   * Liste aus PB.feedback.LISTS ein mehrzeiliges Feld – ein Punkt je Zeile.
+   * Ohne Punkt in beiden Listen hat die PDF dieses Projekts keine Seite 2.
+   */
+  function feedbackCard() {
+    const meta = el("span.area-meta", {}, "nur im PDF, wenn eine Liste etwas enthält");
+    const titleRow = el("div.fields", {}, el("label", { for: "feedback-title" }, "Überschrift (alle)"),
+      el("input", { type: "text", id: "feedback-title", autocomplete: "off",
+        placeholder: PB.feedback.DEFAULT_TITLE, title: "Gilt für alle Projekte" }));
+    const lists = PB.feedback.LISTS.map((list) => el("div.feedback-block", {},
+      el("label.feedback-label", { for: "fb-" + list.id }, list.title),
+      el("textarea.stop.feedback-list", { id: "fb-" + list.id, rows: "4", "data-kind": "list", "data-key": list.id,
+        placeholder: "Ein Punkt je Zeile (Enter = neuer Punkt, ↓ in der letzten Zeile = weiter)" })));
+    return el("section.card", {}, el("h2", {}, "Seite 2: Stärken und nächste Schritte", meta), titleRow, lists);
+  }
+
   /** Baut den ganzen Bogen in <main id="form">. */
   function build() {
     const form = document.getElementById("form");
-    form.replaceChildren(projectCard(), ...PB.catalog.areas.map(areaCard), processCard());
+    form.replaceChildren(projectCard(), ...PB.catalog.areas.map(areaCard), processCard(), feedbackCard());
   }
 
   /** Alle Stops in Navigationsreihenfolge. */
@@ -171,8 +197,10 @@
     });
     document.getElementById("process-preview").textContent = PB.processText.fullText(project);
     document.getElementById("process-grade").textContent = "Note " + processGradeText(ev.process);
+    const title = document.getElementById("feedback-title");
+    if (title.value !== PB.state.state.feedbackTitle) title.value = PB.state.state.feedbackTitle;
     PB.sidebar.render(ev);
   }
 
-  PB.ui = { BUCKET, TEXT_KINDS, el, build, stops, valueOf, refresh, processGradeText };
+  PB.ui = { BUCKET, TEXT_KINDS, FREE_TEXT_KINDS, el, build, stops, valueOf, refresh, processGradeText };
 })(window.PB = window.PB || {});

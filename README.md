@@ -32,6 +32,13 @@ Unter jeder Note liegt ein **Freitextfeld** (optional); sein Text steht im PDF d
 Stärken dieser Kernkompetenz. Erreichbar mit ↓/Enter – das automatische Weiterspringen nach einer
 Ziffer überspringt es, damit die nächste Ziffer nicht als Text landet.
 
+**Seite 2: Stärken und nächste Schritte** (letzte Karte im Bogen): je Projekt zwei Listen
+„Eure Stärken“ und „Eure nächsten Schritte“, **ein Punkt je Zeile** (Enter = neuer Punkt; ↓ in der
+letzten bzw. ↑ in der ersten Zeile verlässt das Feld). Ein mitkopierter Strich („- “, „• “) am
+Zeilenanfang wird weggelassen, Leerzeilen zählen nicht. Darüber steht die **Überschrift für alle
+Projekte** (leer = „Rückmeldung zur Präsentation“). Nur Projekte mit mindestens einem Punkt bekommen
+im ZIP eine zweite Seite; die Übersicht-PDF zeigt die Listen nicht.
+
 ## Notenlogik
 
 - **Ganz fett** gedruckte Aussagen im Katalog = Kernkompetenzen (bekommen je eine ganze Note 1–6);
@@ -60,17 +67,22 @@ Ziffer überspringt es, damit die nächste Ziffer nicht als Text landet.
 - Der Browser merkt sich alles automatisch (nur auf diesem Rechner/Browser).
 - **Dauerhaft sichern: CSV speichern.** Die CSV (Semikolon, Excel-tauglich) enthält alle Eingaben
   und lässt sich wieder laden. Spaltenköpfe beginnen mit einem Code (`B3.K2.A1 …`), nur der zählt
-  beim Laden. Beobachtungen stehen als `1` (+) bzw. `-1` (−) darin.
+  beim Laden. Beobachtungen stehen als `1` (+) bzw. `-1` (−) darin. Die Listen von Seite 2 stehen
+  in `FB.staerken` / `FB.schritte` (mehrzeilige Zellen), die gemeinsame Überschrift in jeder Zeile
+  in `FB-Titel` (beim Laden gilt der erste nicht leere Wert; ältere CSVs ohne die Spalte lassen die
+  bisherige Überschrift stehen).
 - **Ältere CSVs** (vor dem +/−-Umbau, mit „x“-Häkchen) lassen sich weiter laden und werden
   automatisch übertragen, z. B. „oft auf Hilfe gewartet“ → „Eigene Ideen ausprobieren: −“. Die
   Zuordnung steht je Beobachtung als `legacy` in `_generator\arbeitsprozess.json`; dasselbe gilt
   für den Zwischenspeicher des Browsers.
-- Die ZIP enthält je Projekt eine **einseitige** PDF mit Spinnennetz, Bereichsnoten, Note je
+- Die ZIP enthält je Projekt eine PDF, deren Bewertungsseite immer **genau eine Seite** ist, mit Spinnennetz, Bereichsnoten, Note je
   Kernkompetenz, darunter kompakt ihre **Stärken** (Anzeichen ab „großteils erfüllt“) und ggf. der
   Freitext, am Ende der Arbeitsprozess-Text. Wird es zu viel, verkleinert sich nur der Detailteil
   automatisch, bis alles auf die Seite passt (selbst im Maximalfall – alles Stärken, alle
   Beobachtungen, lange Freitexte überall – reichen ~64 %). Namen mit Zeichen außerhalb von
-  Westeuropäisch (z. B. ş, ć) erscheinen im PDF ohne Akzent.
+  Westeuropäisch (z. B. ş, ć) erscheinen im PDF ohne Akzent. Mit Listen kommt **Seite 2** dazu:
+  Projekt und Beteiligte klein, die Überschrift, dann je Liste ein Band mit ihren Punkten; auch sie
+  verkleinert sich bei Bedarf allein (rund 60 Punkte passen noch, eine dritte Seite gibt es nicht).
 - Die **Übersicht-PDF** (Alt+U) ist für dich intern: oben alle Projekte mit Bereichsnoten,
   Projektnote und Arbeitsprozess-Note; dann je Kernkompetenz eine Tabelle aller Projekte mit
   Notenbalken, Stufe je Anzeichen (Stärken ab „großteils“ farbig gefüllt, Legende A1, A2 … darüber)
@@ -100,7 +112,8 @@ Umbenennen einer ID die alte dort eintragen, damit gespeicherte CSVs passen). Te
 Aufbau: `catalog.py` (.abw → Modell), `build.py` (setzt `template.html`, `style.css`, `js/*.js`
 und die Daten zu einer HTML-Datei zusammen), JS-Module: `grades` (Notenregeln), `state`,
 `evaluate`, `processtext`, `csv`, `radar` (gemeinsame Netzgeometrie für SVG und PDF),
-`pdfwriter`/`pdfstyle` (gemeinsame PDF-Farben/Ränder)/`report` (Gruppen-PDF)/`overview`
+`pdfwriter`/`pdfstyle` (gemeinsame PDF-Farben/Ränder)/`feedback` (Listen von Seite 2: Titel,
+Zeilen → Punkte, Seitenlayout)/`report` (Gruppen-PDF, Einpassung je Seite über `fitScale`)/`overview`
 (Übersicht-PDF), `zip`, `ui_render`, `sidebar`, `ui_keys`, `app`. Dazu `edge.py` (Edge headless
 starten, Ergebnis-JSON lesen – gemeinsam für Selbsttest und Beispiel) und `example.py`/`example.js`
 (Beispiel-PDF mit derselben Berichtsfunktion wie die ZIP).
@@ -131,3 +144,9 @@ starten, Ergebnis-JSON lesen – gemeinsam für Selbsttest und Beispiel) und `ex
   (`buildReport(project, { bonus })`, Fußzeile in `report.drawBonusFooter`, Einpassung rechnet mit
   ihr). Komfort-Schalter laufen gemeinsam über `state.readPref/writePref` (auch die Spaltenwahl).
   `Beispiel-Rückmeldung.pdf` entsteht jetzt in der Bonus-Variante.
+- 2026-12-04: Seite 2 der Gruppen-PDF mit den Listen „Eure Stärken“ / „Eure nächsten Schritte“ je
+  Projekt (Rohtext in `project.feedback`, Punkte über `feedback.items`) unter einer Überschrift für
+  alle Projekte (`state.feedbackTitle`, CSV-Spalte `FB-Titel`). `report.fit` passt jede Seite
+  einzeln ein und meldet `pages`/`feedbackScale`. Automatisches Weiterspringen bleibt nach der
+  letzten Beobachtung stehen, statt in eine Liste zu springen. `Beispiel-Rückmeldung.pdf` zeigt
+  jetzt auch Seite 2.

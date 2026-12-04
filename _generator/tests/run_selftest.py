@@ -54,8 +54,22 @@ def main(argv):
     return 1 if failed else _check_files(data, out_dir)
 
 
+def _check_feedback_page(doc):
+    """Prüft Seite 2 (Listen) der Test-PDF: Seite 1 unverändert, Seite 2 mit Überschrift und bereinigten Punkten."""
+    first = doc[0].get_text()
+    second = doc[1].get_text() if doc.page_count > 1 else ""
+    return {
+        "PDF: Seite 2 nur für die Listen": doc.page_count == 2 and "Eure Stärken" not in first,
+        "Seite 2: eigene Überschrift, Projekt, beide Listen": all(
+            part in second for part in ("Testüberschrift „Präsentation“", "Testprojekt Äpfel & Birnen", "Eure Stärken", "Eure nächsten Schritte")
+        ),
+        "Seite 2: Punkte ohne eingetippte Striche": "Testpunkt eins." in second and "Testpunkt zwei mit Umlaut ä" in second
+        and "- Testpunkt" not in second and "Testschritt fürs nächste Mal" in second,
+    }
+
+
 def _check_bonus(data, out_dir, fitz):
-    """Prüft die Bonus-Variante des Sammelexports (Note eine Stufe tiefer, Fußzeile, eine Seite).
+    """Prüft die Bonus-Variante des Sammelexports (Note eine Stufe tiefer, Fußzeile, Seite 1 + Listen-Seite).
 
     Legt ``projekt1_bonus.png`` und ``maximal_bonus.png`` zur Sichtkontrolle ab.
     """
@@ -67,10 +81,10 @@ def _check_bonus(data, out_dir, fitz):
     with zipfile.ZipFile(io.BytesIO(base64.b64decode(data["zipBonus"]))) as archive:
         zip_ok = archive.testzip() is None and len(archive.namelist()) == 2
     return {
-        "Bonus-PDF eine Seite": doc.page_count == 1,
+        "Bonus-PDF: Seite 1 + Listen-Seite": doc.page_count == 2,
         f"Bonus-PDF: Note {data['bonusLabel']} statt {data['plainLabel']}": data["bonusLabel"] in text,
-        "Bonus-PDF: Kasten + Fußzeile": "+ 1 Bonuspunkt" in text and "zusammenlegen" in text,
-        f"Bonus-Maximalfall eine Seite (Maßstab {data['maxBonusScale']:.2f})": max_doc.page_count == 1,
+        "Bonus-PDF: Kasten + Fußzeile auf Seite 1": "+ 1 Bonuspunkt" in doc[0].get_text() and "zusammenlegen" in doc[0].get_text(),
+        f"Bonus-Maximalfall zwei Seiten (Maßstab {data['maxBonusScale']:.2f})": max_doc.page_count == 2,
         "Bonus-ZIP mit 2 PDFs": zip_ok,
     }
 
@@ -100,10 +114,12 @@ def _check_files(data, out_dir):
     }
     for index, page in enumerate(doc):
         page.get_pixmap(dpi=80).save(out_dir / f"projekt1_s{index + 1}.png")
-    checks["PDF genau eine Seite"] = doc.page_count == 1
+    checks.update(_check_feedback_page(doc))
     max_doc = fitz.open(stream=base64.b64decode(data["pdfMax"]), filetype="pdf")
-    max_doc[0].get_pixmap(dpi=80).save(out_dir / "maximal.png")
-    checks[f"Maximalfall eine Seite (Maßstab {data['maxScale']:.2f})"] = max_doc.page_count == 1
+    for index, page in enumerate(max_doc):
+        page.get_pixmap(dpi=80).save(out_dir / f"maximal_s{index + 1}.png")
+    checks[f"Maximalfall zwei Seiten (Maßstab {data['maxScale']:.2f} / {data['maxFeedbackScale']:.2f})"] = max_doc.page_count == 2
+    checks["Rückmelde-PDFs: nichts über den Rand"] = _spans_inside(doc) and _spans_inside(max_doc)
     zip_bytes = base64.b64decode(data["zip"])
     (out_dir / "rueckmeldungen.zip").write_bytes(zip_bytes)
     with zipfile.ZipFile(io.BytesIO(zip_bytes)) as archive:
@@ -168,10 +184,13 @@ def _check_example(out_dir, fitz):
     process = json.loads(build.PROCESS_DATA.read_text(encoding="utf-8"))
     make_example(build_catalog(build.DEFAULT_ABW), process, target)
     doc = fitz.open(target)
-    doc[0].get_pixmap(dpi=80).save(out_dir / "beispiel.png")
+    for index, page in enumerate(doc):
+        page.get_pixmap(dpi=80).save(out_dir / f"beispiel_s{index + 1}.png")
     text = doc[0].get_text()
+    second = doc[1].get_text() if doc.page_count > 1 else ""
     return {
-        "Beispiel-PDF: eine Seite": doc.page_count == 1,
+        "Beispiel-PDF: Seite 1 + Listen-Seite": doc.page_count == 2,
+        "Beispiel-PDF: Seite 2 mit Standardüberschrift": "Rückmeldung zur Präsentation" in second and "Live-Vorführung" in second,
         "Beispiel-PDF: Projekt und Freitext": "Robo-Hühner" in text and "Schwierigkeitsgrad" in text,
         "Beispiel-PDF: Bonus-Variante": "+ 1 Bonuspunkt" in text and "zusammenlegen" in text,
         "Beispiel-PDF: nichts über den Rand": _spans_inside(doc),

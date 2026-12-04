@@ -35,7 +35,7 @@ PROCESS_DATA = HERE / "arbeitsprozess.json"
 
 JS_MODULES = [
     "grades.js", "state.js", "evaluate.js", "processtext.js", "csv.js", "radar.js",
-    "pdfwriter.js", "pdfstyle.js", "report.js", "overview.js", "zip.js", "ui_render.js", "sidebar.js", "ui_keys.js", "app.js",
+    "pdfwriter.js", "pdfstyle.js", "feedback.js", "report.js", "overview.js", "zip.js", "ui_render.js", "sidebar.js", "ui_keys.js", "app.js",
 ]
 """Ladereihenfolge der JS-Module (jedes hängt sich an den Namensraum ``window.PB``)."""
 
